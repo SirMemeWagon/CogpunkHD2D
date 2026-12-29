@@ -73,6 +73,8 @@ func objective() -> String:
 		return task_text
 	if stage==BANQUET and SaveManager.progress==19:
 		return "Cloudwalk Banquet   /   Join your friends at the feast table"
+	if SaveManager.progress==145 and not GameState.flags.get("Druid_Supplies_Delivered",false):
+		return TITLES[50]+"   /   Unpack the satchel at the Supply Post"
 	if Garden.meeting_pending():
 		return "Speak to Alek" if stage==PARK else "Meet Alek in Skysedge Park"
 	if stage==11 and SaveManager.progress in [16,18] and not GameState.flags.has("AlekDraw"):
@@ -798,6 +800,8 @@ func waypoint() -> String:
 	var step: Array = Story.STEPS[SaveManager.progress]
 	var destination: int = inquiry.anchor(inquiry.current())[0] if inquiry.current()>=200 else step[0]
 	if stage==destination:
+		if stage==50 and SaveManager.progress==145 and not GameState.flags.get("Druid_Supplies_Delivered",false):
+			return "supply_post"
 		return "overlook" if Garden.meeting_pending() else step[1]
 	var queue: Array[int] = [stage]
 	var first: Dictionary = {stage:""}
@@ -990,6 +994,29 @@ func interact() -> void:
 		return
 	if stage!=1 and district.locals.has(target):
 		say([district.locals[target].line],close)
+		return
+	if stage==50 and target=="supply_post":
+		if SaveManager.progress==145 and not GameState.flags.get("Druid_Supplies_Delivered",false):
+			var had_bag: bool = GameState.inventory.has(67)
+			GameState.inventory.erase(67)
+			GameState.flags.Druid_Supplies_Delivered = true
+			if district.has_node("DeliveredSatchel"):
+				district.get_node("DeliveredSatchel").show()
+			district.marker_progress = -1
+			route_cache = ""
+			Journal.collect("Supply Post","Unpacked the Druid's Satchel onto the southern distribution rack so the rooted druids can reach the supplies.")
+			update_target()
+			say([
+				("You open the Druid's Satchel on the sheltered rack and lay out bandages, twine, and flasks where the creeping roots can carry them." if had_bag else "You sort the loose bandages, twine, and flasks onto the sheltered rack where the creeping roots can carry them."),
+				"Iziz  /  Every grove-bound hand can reach them from here. Let's report back to the rooted druids."
+			],close)
+		elif GameState.flags.get("Druid_Supplies_Delivered",false):
+			say(["The druid's supplies are already laid out on the rack."+(" Report back to the rooted druids." if SaveManager.progress==145 else "")],close)
+		else:
+			say(["An empty distribution rack bound in creeping roots. Whoever stocked it hasn't returned in years."],close)
+		return
+	if stage==50 and target=="roots" and SaveManager.progress==145 and not GameState.flags.get("Druid_Supplies_Delivered",false):
+		say(["Druid  /  Bring the satchel to the supply post south of the crossing first. Once the medicine and twine are laid out there, our roots can carry them to everyone."],close)
 		return
 	var step: Array = Story.STEPS[SaveManager.progress] if SaveManager.progress<Story.STEPS.size() else []
 	if not step.is_empty() and step[0]==stage and step[1]==target:

@@ -41,6 +41,7 @@ Previously, step 19 (`banquet`) was a single-click transition from the Grand Are
   - `CrystalPalace.tscn` (`stage 62`)
 
 ### 4. Eliminated Remaining Finale In-Place Single-Click Events
+- **Step 145** (`OtherSpire` / `supply_post` → `roots` — Return the supply bag): Added a distinct walkable **Supply Post** distribution rack (`(0, 0, 16)`, southern alcove off the main crossing in `OtherSpire`, stage `50`) with brass-bound timber canopy, moss-green druid lanterns, flanking crate/barrel, and dynamic `DeliveredSatchel` mesh. Returning from `StoneCell` (`banner`) now directs `objective()`, `waypoint()`, `QuestJournal.next_stop()`, and `FieldMarker` to `supply_post` first; talking to `roots` beforehand directs the party to the supply post without advancing or consuming item `67` (`Druid's Satchel`). Unpacking the satchel at `supply_post` consumes item `67` once, sets `Druid_Supplies_Delivered`, reveals the satchel/flasks on the rack, and switches the objective back to `roots` to unlock step `146` (`arch`). Preserves `Campaign.STEPS.size() == 173` and full compatibility with existing step `145` saves.
 - **Step 162** (`RedCourt` / `sister` — Convince Vorastrix): Added two-route investigation in `Leads.gd` + `Inquiry.gd` (`silver armor clasp` vs `false decree`, expert: Okarthel) with an alternative deduction (`Expose the missing oath from Perth`).
 - **Step 165** (`BloodCourt` / `blood_west` — Western Blood Lock): Added interactive `FieldPuzzle.gd` sequence trial.
 - **Step 166** (`BloodCourt` / `blood_east` — Eastern Blood Lock): Added interactive `FieldPuzzle.gd` sequence trial.
@@ -50,10 +51,10 @@ Previously, step 19 (`banquet`) was a single-click transition from the Grand Are
 - Added missing `Chart.REGIONS` mappings in `scripts/Chart.gd`:
   - `65: 0` (`MayorManor` → Emberbrook)
   - `68: 3` (`Cloudwalk_BanquetHall` → Spirehaven)
-- Note: Existing non-gated entries remaining in the audit are ordinary map-to-map travel exits/departures (e.g., `SmogGateRoad → WorldMap`, `Passage → Strait`, `FortLight → Choir`) plus step `145` (returning the druid's supply bag immediately after clearing `StoneCell`).
+- Note: All remaining direct interactions in the audit are ordinary map-to-map travel exits/departures (e.g., `SmogGateRoad → WorldMap`, `Passage → Strait`, `FortLight → Choir`). No non-travel single-click story beats remain.
 
 ## Verification
 - `Godot_v4.8-stable_win64_console.exe --headless --quit`: exit 0, zero parse/compile errors.
-- `tests/LocationsAudit.tscn`: verifies all 9 unique `PassageRooms` scenes, `Cloudwalk_BanquetHall`, all new Aether-Lantern save points, navmesh reachability, puzzles `165/166`, leads `162/169`, and `Chart.REGIONS` mappings.
+- `tests/LocationsAudit.tscn`: verifies all 9 unique `PassageRooms` scenes, `Cloudwalk_BanquetHall`, all new Aether-Lantern save points, navmesh reachability, puzzles `165/166`, leads `162/169`, `Chart.REGIONS` mappings, and the full `StoneCell → OtherSpire` step `145` supply-post handoff (blocks early `roots` completion, reload compatibility, single satchel consumption, idempotent repeat visit, and `146` unlock).
 - `tests/StoryReview.tscn`: PASS.
 - `tests/FinaleCheck.tscn` & `tests/Acts.tscn`: run headlessly to verify all investigations, reachability, combat, and epilogue flow.

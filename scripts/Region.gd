@@ -189,7 +189,7 @@ const STOPS: Dictionary = {
 	47: [["mouth","Cave Mouth",-4,2],["chief_deep","Chief",-2,-2],["scout","Lookout",3,-2],["pool","Dark Pool",4,2],["rift","Lower Rift",0,2]],
 	48: [["turnstile","Admission",-4,1],["mallet","Bell Tower",0,-2],["knives","Knife Wheel",4,1]],
 	49: [["curtain","Curtain",0,2],["ringmaster","Diz",-2,0],["chains","Chains",2,-1]],
-	50: [["roots","Rootbound",-4,0],["banner","Patrol",4,-2],["arch","Forest Arch",3,2]],
+	50: [["roots","Rootbound",-4,0],["banner","Patrol",4,-2],["arch","Forest Arch",3,2],["supply_post","Supply Post",0,2]],
 	51: [["stairs","Stairs",-3,1],["stone","Prisoner",3,-1]],
 	52: [["basin","Basin",-3,2],["lanterns","Shrine Steps",3,-2]],
 	53: [["gate_light","Outer Gate",-4,1],["knight","Paladin",0,-1],["nave","Sanctuary",4,-2]],

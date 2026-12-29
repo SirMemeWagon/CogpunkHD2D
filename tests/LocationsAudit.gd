@@ -134,6 +134,86 @@ func _ready() -> void:
 	check(chart.REGIONS.has(65) and chart.REGIONS.has(68), "Chart.REGIONS maps 65 and 68")
 	chart.free()
 
+	# 5. Verify StoneCell -> OtherSpire step 145 supply handoff (no single-click roots return)
+	check(g.Story.STEPS.size() == 173, "Campaign step count preserved at 173")
+	GameState.flags.erase("Druid_Supplies_Delivered")
+	GameState.flags.erase("Inquiry144")
+	GameState.inventory.erase(67)
+	SaveManager.progress = 144
+	g.enter(51, "stone")
+	await wait_nav()
+	g.inquiry.accept(144, 0)
+	await wait_nav()
+	g.place(g.district.points.field_evidence)
+	g.update_target()
+	g.interact()
+	while g.mode == "dialogue":
+		g.advance()
+	g.inquiry.infer(144, 0)
+	g.place(g.district.points.stone)
+	g.update_target()
+	g.interact()
+	while g.mode == "dialogue":
+		g.advance()
+	await wait_nav()
+	check(g.stage == 50 and SaveManager.progress == 145, "StoneCell return lands in OtherSpire at step 145")
+	check(GameState.inventory.get(67, 0) == 1, "StoneCell grants Druid's Satchel (item 67)")
+	check(g.district.points.has("supply_post"), "OtherSpire has distinct supply_post marker")
+	check(g.district.points.supply_post.distance_to(g.district.points.roots) > 10.0, "supply_post is distinct from roots")
+	check(g.waypoint() == "supply_post", "Step 145 waypoint points to supply_post before delivery")
+	check(g.Journal.next_stop(g) == "Supply Post", "Step 145 next_stop shows Supply Post before delivery")
+	var snav: RID = g.get_world_3d().navigation_map
+	for m: String in ["supply_post", "roots", "arch"]:
+		var sp := NavigationServer3D.map_get_path(snav, g.district.points.banner, g.district.points[m], true)
+		check(not sp.is_empty() and sp[-1].distance_to(g.district.points[m]) < 0.6, "OtherSpire path from banner to " + m)
+	var rpath := NavigationServer3D.map_get_path(snav, g.district.points.supply_post, g.district.points.roots, true)
+	check(not rpath.is_empty() and rpath[-1].distance_to(g.district.points.roots) < 0.6, "OtherSpire path from supply_post to roots")
+	# Trying roots before delivering must NOT advance step 145 or consume the satchel
+	g.place(g.district.points.roots)
+	g.update_target()
+	g.interact()
+	var block_text := ""
+	for lbl: Node in g.modal.find_children("", "Label", true, false):
+		block_text += (lbl as Label).text + " "
+	check(g.mode == "dialogue" and block_text.find("supply post") >= 0, "Roots directs player to supply post before delivery")
+	while g.mode == "dialogue":
+		g.advance()
+	check(SaveManager.progress == 145 and GameState.inventory.get(67, 0) == 1, "Roots alone cannot advance step 145 or consume satchel")
+	check(not GameState.flags.get("Druid_Supplies_Delivered", false), "Delivery flag remains false before visiting supply_post")
+	# Existing step 145 save round-trip before delivery
+	check(SaveManager.save_slot(2, g) and SaveManager.load_slot(2, g), "Save/reload step 145 before delivery")
+	await wait_nav()
+	check(g.waypoint() == "supply_post" and not g.district.get_node("DeliveredSatchel").visible, "Reloaded step 145 save still awaits delivery at supply_post")
+	# Deliver satchel at supply_post
+	g.place(g.district.points.supply_post)
+	g.update_target()
+	g.interact()
+	while g.mode == "dialogue":
+		g.advance()
+	check(not GameState.inventory.has(67), "Supply Post consumes Druid's Satchel (item 67)")
+	check(GameState.flags.get("Druid_Supplies_Delivered", false), "Supply Post sets Druid_Supplies_Delivered flag")
+	check(SaveManager.progress == 145, "Supply Post delivery requires reporting back to roots before 146")
+	check(g.district.get_node("DeliveredSatchel").visible, "DeliveredSatchel visual appears after delivery")
+	check(g.waypoint() == "roots", "Step 145 waypoint switches to roots after delivery")
+	check(g.Journal.next_stop(g) == "Rootbound", "Step 145 next_stop shows Rootbound after delivery")
+	# Re-interacting with supply_post does not double-consume or advance
+	g.interact()
+	var repeat_text := ""
+	for lbl: Node in g.modal.find_children("", "Label", true, false):
+		repeat_text += (lbl as Label).text + " "
+	check(g.mode == "dialogue" and repeat_text.find("already laid out") >= 0, "Repeat supply_post interaction reports already delivered")
+	while g.mode == "dialogue":
+		g.advance()
+	check(not GameState.inventory.has(67) and SaveManager.progress == 145, "Repeat supply_post interaction is idempotent")
+	# Report back to roots to unlock step 146
+	g.place(g.district.points.roots)
+	g.update_target()
+	g.interact()
+	while g.mode == "dialogue":
+		g.advance()
+	check(SaveManager.progress == 146 and not GameState.inventory.has(67), "Reporting to roots after delivery unlocks step 146")
+	check(g.waypoint() == "arch", "Step 146 waypoint points to arch")
+
 	AudioManager.stop_all()
 	g.queue_free()
 	await get_tree().process_frame
