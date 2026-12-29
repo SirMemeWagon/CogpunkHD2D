@@ -26,9 +26,6 @@ func _ready() -> void:
 	var r: Variant = game.district
 	check(r.has_node("Foundry") and game.target=="smith","forge entrance")
 	check(game.camera.fov>=25.0 and game.camera.fov<=30.0 and is_equal_approx(game.camera.rotation_degrees.x,-38),"lens")
-	for c: Color in [r.lane,r.Paint.OAK,r.Paint.TILE,r.BRASS]:
-		var m: StandardMaterial3D = r.surface(c)
-		check(m.normal_enabled and m.normal_texture and m.roughness_texture and m.albedo_texture,"material "+r.Paint.kind(r,c))
 	# Illustrated projects world-space UVs using the registered shader inputs.
 	var painted: int = 0
 	for screen: ShaderMaterial in r.screens.values():
@@ -40,6 +37,21 @@ func _ready() -> void:
 			and screen.get_shader_parameter("relief") is Texture2D
 			and frequency is float and frequency > 0.0,"Illustrated inputs "+str(painted))
 	check(painted > 0,"registered Illustrated materials")
+	# Sample scenery after checking the scene, since scenery() can populate screens.
+	for c: Color in [r.lane,r.Paint.OAK,r.Paint.TILE,r.BRASS]:
+		var kind: String = r.Paint.kind(r,c)
+		var maps: Array = r.Paint.MAPS[kind]
+		var mat := r.scenery(c) as ShaderMaterial
+		if not mat or mat.shader != preload("res://scripts/Illustrated.gdshader"):
+			check(false,"Illustrated shader for "+kind)
+			continue
+		check(mat.get_shader_parameter("base_map") == maps[0],"base_map for "+kind)
+		check(mat.get_shader_parameter("relief") == maps[1],"relief for "+kind)
+		var scale: Variant = mat.get_shader_parameter("frequency")
+		check(scale is float and scale > 0.0 and is_equal_approx(scale,maps[2]),"frequency for "+kind)
+		if maps.size() > 3:
+			check(mat.get_shader_parameter("mapped") == true
+				and mat.get_shader_parameter("rough_map") == maps[3],"rough_map for "+kind)
 	await shot("lark")
 	await shot("manor")
 	AudioManager.stop_all()
