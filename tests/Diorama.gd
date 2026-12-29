@@ -28,7 +28,18 @@ func _ready() -> void:
 	check(game.camera.fov>=25.0 and game.camera.fov<=30.0 and is_equal_approx(game.camera.rotation_degrees.x,-38),"lens")
 	for c: Color in [r.lane,r.Paint.OAK,r.Paint.TILE,r.BRASS]:
 		var m: StandardMaterial3D = r.surface(c)
-		check(m.normal_enabled and m.uv1_world_triplanar and m.normal_texture and m.roughness_texture and m.albedo_texture,"material "+r.Paint.kind(r,c))
+		check(m.normal_enabled and m.normal_texture and m.roughness_texture and m.albedo_texture,"material "+r.Paint.kind(r,c))
+	# Illustrated projects world-space UVs using the registered shader inputs.
+	var painted: int = 0
+	for screen: ShaderMaterial in r.screens.values():
+		if screen.shader != preload("res://scripts/Illustrated.gdshader"):
+			continue
+		painted += 1
+		var frequency: Variant = screen.get_shader_parameter("frequency")
+		check(screen.get_shader_parameter("base_map") is Texture2D
+			and screen.get_shader_parameter("relief") is Texture2D
+			and frequency is float and frequency > 0.0,"Illustrated inputs "+str(painted))
+	check(painted > 0,"registered Illustrated materials")
 	await shot("lark")
 	await shot("manor")
 	AudioManager.stop_all()
