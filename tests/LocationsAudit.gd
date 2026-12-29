@@ -163,7 +163,10 @@ func _ready() -> void:
 	check(g.waypoint() == "supply_post", "Step 145 waypoint points to supply_post before delivery")
 	check(g.Journal.next_stop(g) == "Supply Post", "Step 145 next_stop shows Supply Post before delivery")
 	var snav: RID = g.get_world_3d().navigation_map
-	for m: String in ["supply_post", "roots", "arch"]:
+	for m: String in ["supply_post", "roots", "arch", "lantern"]:
+		if not g.district.points.has(m):
+			check(false, "Missing OtherSpire marker " + m)
+			continue
 		var sp := NavigationServer3D.map_get_path(snav, g.district.points.banner, g.district.points[m], true)
 		check(not sp.is_empty() and sp[-1].distance_to(g.district.points[m]) < 0.6, "OtherSpire path from banner to " + m)
 	var rpath := NavigationServer3D.map_get_path(snav, g.district.points.supply_post, g.district.points.roots, true)
@@ -180,6 +183,28 @@ func _ready() -> void:
 		g.advance()
 	check(SaveManager.progress == 145 and GameState.inventory.get(67, 0) == 1, "Roots alone cannot advance step 145 or consume satchel")
 	check(not GameState.flags.get("Druid_Supplies_Delivered", false), "Delivery flag remains false before visiting supply_post")
+	if g.district.points.has("lantern"):
+		var lantern: Vector3 = g.district.points.lantern
+		check(lantern.distance_to(g.district.points.supply_post) >= 8.0, "Lantern is separate from the Supply Post")
+		g.place(lantern + Vector3.BACK * 1.2)
+		g.update_target()
+		check(g.target == "lantern", "Approach targets the OtherSpire lantern")
+		if DisplayServer.get_name() != "headless":
+			g.camera.position = g.field_camera(g.team[0].position)
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("res://.godot/OtherSpireLantern.png")
+		g.interact()
+		var saves := 0
+		var loads := 0
+		for button: Button in g.modal.find_children("", "Button", true, false):
+			if button.is_visible_in_tree():
+				if button.text == "Save" and not button.disabled:
+					saves += 1
+				elif button.text == "Load":
+					loads += 1
+		check(g.mode == "camp" and saves == 3 and loads == 3, "OtherSpire lantern opens three Save / Load slots")
+		g.close()
+		check(SaveManager.progress == 145 and GameState.inventory.get(67, 0) == 1 and not GameState.flags.get("Druid_Supplies_Delivered", false), "Lantern preserves step 145 and the undelivered satchel")
 	# Existing step 145 save round-trip before delivery
 	check(SaveManager.save_slot(2, g) and SaveManager.load_slot(2, g), "Save/reload step 145 before delivery")
 	await wait_nav()
@@ -216,6 +241,7 @@ func _ready() -> void:
 
 	AudioManager.stop_all()
 	g.queue_free()
-	await get_tree().process_frame
+	# Allow the Dummy audio driver to release stopped streams after a capture.
+	await get_tree().create_timer(0.25).timeout
 	print("LocationsAudit complete, failed=", failed)
 	get_tree().quit(1 if failed else 0)

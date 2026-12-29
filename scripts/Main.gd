@@ -902,7 +902,7 @@ func interact() -> void:
 	pending_click = ""
 	if inquiry.handle(target):
 		return
-	if stage in [8,25,26,28,53,55,58,59,60,62,66,67,68] and target=="lantern":
+	if stage in [8,25,26,28,50,53,55,58,59,60,62,66,67,68] and target=="lantern":
 		camp.slots()
 		return
 	if stage==11 and target=="banquet" and SaveManager.progress>=19 and not Garden.meeting_pending():

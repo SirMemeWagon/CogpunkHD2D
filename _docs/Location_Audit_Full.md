@@ -34,6 +34,7 @@ Previously, step 19 (`banquet`) was a single-click transition from the Grand Are
   - `Cloudwalk_BanquetHall.tscn` (`stage 68`)
   - `TownHall.tscn` (`stage 25`)
   - `Workshop.tscn` (`stage 26`)
+  - `OtherSpire.tscn` (`stage 50`) has a separate Aether-Lantern one tile east of the Supply Post. At step 145, `LocationsAudit` checks the path from `banner` and opens all three Save / Load slots through `interact()`. Closing the menu leaves the satchel in inventory and delivery pending.
   - `WarTable.tscn` (`stage 55`)
   - `RedCourt.tscn` (`stage 58`)
   - `BloodCourt.tscn` (`stage 59`)
