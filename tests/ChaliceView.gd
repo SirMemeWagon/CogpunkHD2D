@@ -33,15 +33,21 @@ func _check_route(route: int,title: String,icon: String,prop: String,capture: St
 	assert(room.has_node(prop))
 	var ridge: Node3D = room.get_node(prop+"/Outcropping")
 	assert(ridge.get_child_count()>=3)
+	var slab: MeshInstance3D = room.get_node(prop+"/CarvedFace").get_child(0)
+	var embedded := false
 	var reaches_cliff := false
 	for crag: MeshInstance3D in ridge.get_children():
 		var bounds := crag.global_transform*crag.get_aabb()
+		# Sample the slab's backing at mid-height, away from the snow banks.
+		if bounds.has_point(slab.to_global(Vector3.ZERO)):
+			embedded = true
 		var back := bounds.get_center()
 		back.z = bounds.position.z
 		if room.tile(roundi(back.x/room.CELL),roundi(back.z/room.CELL))=="^":
 			reaches_cliff = true
 		assert(not bounds.grow(.2).has_point(point+Vector3.UP*.65))
 	assert(reaches_cliff,"Detached outcrop at "+title)
+	assert(embedded,"Freestanding carving at "+title)
 	if DisplayServer.get_name()!="headless":
 		var lens: Camera3D = game.camera
 		var center := point+Vector3(0,1,-.4)

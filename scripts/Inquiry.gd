@@ -184,9 +184,9 @@ func _whiteout_relief(prop: Node3D,r: Variant,choice: int) -> void:
 	ridge.name = "Outcropping"
 	prop.add_child(ridge)
 	# Build a layered rocky alcove behind (-Z) the carved face so the relief stays fully visible.
-	_rock(ridge,Vector3(0,1.08,-0.92),Vector3(2.85,2.28,1.28),Vector3(-0.04,0.02,-0.02),cliff)
-	_rock(ridge,Vector3(-1.58,0.92,-0.62),Vector3(1.22,1.94,1.38),Vector3(0.06,0.22,0.16),deep_rock)
-	_rock(ridge,Vector3(1.62,0.98,-0.68),Vector3(1.32,2.08,1.42),Vector3(-0.05,-0.24,-0.14),slate)
+	_rock(ridge,Vector3(0,1.08,-0.78),Vector3(2.85,2.28,1.35),Vector3(-0.04,0.02,-0.02),cliff)
+	_rock(ridge,Vector3(-1.38,0.92,-0.62),Vector3(1.22,1.94,1.38),Vector3(0.06,0.22,0.16),deep_rock)
+	_rock(ridge,Vector3(1.39,0.98,-0.68),Vector3(1.32,2.08,1.42),Vector3(-0.05,-0.24,-0.14),slate)
 	_rock(ridge,Vector3(-0.82,2.02,-1.05),Vector3(1.75,1.05,1.45),Vector3(0.08,-0.12,0.14),cliff)
 	_rock(ridge,Vector3(0.78,2.06,-1.12),Vector3(1.92,1.12,1.52),Vector3(-0.06,0.14,-0.12),deep_rock)
 	# Extend back into the northern cliff cell so the outcrop never floats.
@@ -195,11 +195,12 @@ func _whiteout_relief(prop: Node3D,r: Variant,choice: int) -> void:
 	_rock(ridge,Vector3(-1.72,0.10,-0.02),Vector3(1.35,0.22,0.95),Vector3(0,0.24,-0.04),snow)
 	_rock(ridge,Vector3(1.70,0.12,-0.02),Vector3(1.42,0.24,0.92),Vector3(0,-0.26,-0.04),snow)
 	_rock(ridge,Vector3(0.0,0.07,0.08),Vector3(1.88,0.14,0.52),Vector3(0,0.02,0),snow)
-	_rock(ridge,Vector3(-0.86,2.42,-1.02),Vector3(1.62,0.26,1.26),Vector3(0.06,-0.08,0.10),snow)
-	_rock(ridge,Vector3(0.84,2.45,-1.08),Vector3(1.72,0.28,1.32),Vector3(-0.05,0.08,-0.10),snow)
-	_rock(ridge,Vector3(0.0,2.38,-0.88),Vector3(2.05,0.28,1.12),Vector3(0.08,0.02,0.0),snow)
+	_rock(ridge,Vector3(-0.86,2.59,-1.02),Vector3(1.62,0.26,1.26),Vector3(0.06,-0.08,0.10),snow)
+	_rock(ridge,Vector3(0.84,2.66,-1.08),Vector3(1.72,0.28,1.32),Vector3(-0.05,0.08,-0.10),snow)
+	_rock(ridge,Vector3(0.0,2.57,-0.88),Vector3(2.05,0.28,1.12),Vector3(0.08,0.02,0.0),snow)
 	# Tilt the recessed carved face slightly upward toward the field camera, proud of the back rock.
 	var face := Node3D.new()
+	face.name = "CarvedFace"
 	prop.add_child(face)
 	face.position = Vector3(0,0.16,0.0)
 	face.rotation.x = deg_to_rad(-14)
