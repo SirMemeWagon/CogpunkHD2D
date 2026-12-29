@@ -21,21 +21,76 @@ static func apply(r: Variant) -> void:
 		50,51: r.accent = Color("8affa4")
 		56,57,61: r.accent = Color("c487ff")
 
-static func obstacle(r: Variant,p: Vector3) -> void:
-	if r.district==61:
+# One surface per stone tint for the whole region. Keep the near rim low
+# so it frames the party even when the camera follows the southern trail.
+var cliffs: Dictionary = {}
+
+func finish_cliffs(r: Variant) -> void:
+	if cliffs.is_empty():
+		return
+	var ridge := MeshInstance3D.new()
+	ridge.name = "Cliffs"
+	var mesh := ArrayMesh.new()
+	for tint: Color in cliffs:
+		var layer: SurfaceTool = cliffs[tint]
+		layer.set_material(r.scenery(tint))
+		layer.commit(mesh)
+	ridge.mesh = mesh
+	r.add_child(ridge)
+	cliffs.clear()
+
+func facet(tint: Color,a: Vector3,b: Vector3,c: Vector3) -> void:
+	if not cliffs.has(tint):
+		var layer := SurfaceTool.new()
+		layer.begin(Mesh.PRIMITIVE_TRIANGLES)
+		cliffs[tint] = layer
+	var normal := (c-a).cross(b-a).normalized()
+	preload("res://scripts/Masonry.gd").face(cliffs[tint],[a,b,c],normal,false)
+
+func crag(r: Variant,base: Vector3,size: Vector3,phase: float,tint: Color) -> void:
+	var mesa: bool = r.district in [46,47]
+	var crest := .68 if mesa else (.12 if r.district in [61,62] else .36)
+	var crown: Color = Color("dceaf2") if r.district==43 else tint.lightened(.13)
+	var lower: Array[Vector3] = []
+	# Broken talus, shoulder and a leaning crest. Mesa walls widen at the lip.
+	for profile: Vector2 in [Vector2(1,-.06),Vector2(.78,.42),Vector2(crest+.14,.81),Vector2(crest,.95)]:
+		var ring: Array[Vector3] = []
+		for i: int in 8:
+			var angle := phase+TAU*i/8.0
+			var radius := profile.x*(1.0+.09*sin(3*angle+phase))
+			var y := profile.y*(1.0+.09*cos(angle+phase))
+			var v := Vector3(cos(angle)*radius+.16*y,y,sin(angle)*radius)
+			ring.append(base+v*size)
+		if not lower.is_empty():
+			for i: int in 8:
+				var j := (i+1)%8
+				var color := tint if profile.y<.9 else tint.lerp(crown,.49)
+				facet(color,lower[i],lower[j],ring[i])
+				facet(color,lower[j],ring[j],ring[i])
+		lower = ring
+	var peak := base+Vector3(.16,1.04,0)*size
+	for i: int in 8:
+		facet(crown,lower[i],lower[(i+1)%8],peak)
+
+func obstacle(r: Variant,p: Vector3) -> void:
+	if r.district in [43,45,46,47,50,61,62]:
+		var phase: float = p.x*.37+p.z*.53+r.district
+		var rise := (5.6+1.6*sin(phase)) if p.z<0 else (1.35+.4*cos(phase))
+		if r.district in [45,61]:
+			rise *= .63
+		var stone: Color = r.ground.darkened(.19)
+		crag(r,p,Vector3(4.2,rise,4.1),phase,stone)
+		for side: int in [-1,1]:
+			var foot := p+Vector3(side*2.3,0,1.3+sin(phase*side))
+			var span := Vector3(1.85,rise*(.55+.24*sin(phase*side)),1.95)
+			crag(r,foot,span,phase+side,stone.lightened(.08))
+		if r.district==50:
+			r.tree(p+Vector3(.64,rise*.96,0),3.8,Color("366c59"))
 		return
 	var h: float = r.rng.randf_range(3.2,7.0) if p.z<0 else 1.25
 	var dark: Color = r.ground.darkened(0.36)
 	r.box(p+Vector3.UP*0.38,Vector3(7.92,0.8,7.92),dark)
 	match r.district:
-		43,45,46,47,50,61,62:
-			for i: int in 5:
-				var a: Vector3 = p+Vector3(r.rng.randf_range(-2,2),0,r.rng.randf_range(-2,2))
-				var height: float = h*r.rng.randf_range(0.65,1.65)
-				r.box(a+Vector3.UP*height/2,Vector3(2.1,height,2.3),r.ground,i*0.6)
-				r.box(a+Vector3.UP*height,Vector3(2.16,0.14,2.36),r.accent if i==1 else r.lane,i*0.6)
-				if r.district==50:
-					r.tree(a+Vector3.UP*height,3.8,Color("366c59"))
 		48,49:
 			for j: int in 12:
 				r.box(p+Vector3(j*0.66-3.65,h/2,0),Vector3(0.67,h,5),Color("ede2ac") if j%2 else Color("922746"))

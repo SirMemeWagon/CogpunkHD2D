@@ -32,26 +32,48 @@ static func populate(r: Variant) -> void:
 			frame.region = Rect2((i%4)*384,floori(i/4.0)*341,384,341)
 			frames.append(frame)
 	var dice := RandomNumberGenerator.new()
-	dice.randomize()
+	dice.seed = 1400+r.district
 	var ids: Array = [4,5,6,7,9,10,11,8] if r.district in CITIES else [0,1,2,3,8,9,10,11]
 	var spots: Array[Vector3] = []
 	var reserved := Inquiry.reserved_places(r.district)
+	var facades: Array[Vector3] = []
+	var plaza: Array[Vector3] = []
+	var corners: Array[Vector3] = []
 	for z: int in range(-r.half.y,r.half.y+1):
 		for x: int in range(-r.half.x,r.half.x+1):
-			if r.tile(x,z) not in ["=","."] or absf(r.Paths.height(r.district,x*8))>0.1:
+			if r.tile(x,z) not in ["=","."]:
 				continue
-			var spot := Vector3(x*8+dice.randf_range(-1.6,1.6),0,z*8-2.35)
-			if spot.length()<6.5 or not r.street_open(spot):
+			var center: Vector3 = Vector3(x,0,z)*r.CELL
+			var links := 0
+			for edge: Vector2i in [Vector2i.UP,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.DOWN]:
+				var neighbor: String = r.tile(x+edge.x,z+edge.y)
+				if neighbor in ["H","F"]:
+					var toward := Vector3(edge.x,0,edge.y)
+					# Stand beside the entrance, leaving its centerline open.
+					facades.append(center+toward*2.35+toward.cross(Vector3.UP)*2.1)
+				if neighbor in ["=","B"]:
+					links += 1
+			if links>=2:
+				corners.append(center+Vector3(2.2 if (x+z)%2 else -2.2,0,-2.35))
+	for point: Vector3 in r.points.values():
+		for side: int in [-1,1]:
+			plaza.append(point+Vector3(side*5.6,0,2.1))
+	var limit := 8 if r.district in CITIES else 6
+	for pool: Array in [facades,plaza,corners]:
+		while not pool.is_empty() and spots.size()<limit:
+			var spot: Vector3 = pool.pop_at(dice.randi_range(0,pool.size()-1))
+			if spot.length()<6.5 or not r.street_open(spot) or absf(r.Paths.height(r.district,spot.x))>.1:
 				continue
-			var clear: bool = true
-			for point: Vector3 in r.points.values():
+			if not clears_evidence(spot,reserved):
+				continue
+			var clear := true
+			for point: Vector3 in r.points.values()+spots:
 				if point.distance_to(spot)<5.3:
 					clear = false
 					break
-			if clear and clears_evidence(spot,reserved):
+			if clear:
 				spots.append(spot)
-	for i: int in mini(spots.size(),8 if r.district in CITIES else 6):
-		var p: Vector3 = spots.pop_at(dice.randi_range(0,spots.size()-1))
+	for p: Vector3 in spots:
 		var id: int = ids.pop_at(dice.randi_range(0,ids.size()-1))
 		var npc := Sprite3D.new()
 		npc.texture = frames[id]

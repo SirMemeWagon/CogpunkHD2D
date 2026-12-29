@@ -453,6 +453,7 @@ func _ready() -> void:
 	var width: float = CELL*(2*half.x+1)
 	var depth: float = CELL*(2*half.y+1)
 	Scenery.edges(self,width,depth)
+	var scenery_builder := FinalScenery.new()
 	preload("res://scripts/Depths.gd").dress(self,width,depth)
 	wall(Vector3.DOWN*0.5,Vector3(width,1,depth))
 	for side: int in [-1,1]:
@@ -475,12 +476,13 @@ func _ready() -> void:
 					box(p+Vector3.DOWN*0.7,Vector3(8,0.7,8),INK)
 			elif kind in ["T","^"]:
 				if district>=43:
-					FinalScenery.obstacle(self,p)
+					scenery_builder.obstacle(self,p)
 				elif district not in [18,19,20,33,34,35,36,37,38,41]:
 					forest(p,kind=="^")
 			elif kind in ["H","F"]:
 				box(p+Vector3.UP*0.16,Vector3(7.4,0.32,7.4),INK)
 				box(p+Vector3.UP*0.34,Vector3(7.3,0.08,7.3),Paint.STONE)
+	scenery_builder.finish_cliffs(self)
 	flush()
 	batches.clear()
 	for z: int in range(-half.y,half.y+1):
@@ -542,10 +544,7 @@ func pave(p: Vector3,kind: String) -> void:
 		box(p-Vector3.UP*0.48,Vector3(8,0.2,8),water)
 		return
 	if district in [33,20,41]:
-		for j: int in 36:
-			var chip: Vector3 = Vector3(rng.randf_range(-3.8,3.8),0,rng.randf_range(-3.8,3.8))
-			var length: float = rng.randf_range(0.13,1.25)
-			box(p+chip,Vector3(length,rng.randf_range(0.025,0.11),length*0.54),[lane,ground.darkened(0.15),ground.lightened(0.13)][j%3])
+		edge_clusters(p,kind,false)
 		return
 	box(p+Vector3.DOWN*0.50,Vector3(8,0.84,8),INK)
 	if kind=="B":
@@ -557,26 +556,32 @@ func pave(p: Vector3,kind: String) -> void:
 		for side: int in [-1,1]:
 			box(p+Vector3(side*3.9,0.44,0) if district==9 else p+Vector3(0,0.44,side*3.9),Vector3(0.1,0.12,8) if district==9 else Vector3(8,0.12,0.1),BRASS)
 		return
-	if district==43:
-		for j: int in 24:
-			var v: Vector3 = Vector3(rng.randf_range(-3.6,3.6),0,rng.randf_range(-3.6,3.6))
-			if kind=="=" and minf(absf(v.x),absf(v.z))<2.2:
-				continue
-			if j%3==0:
-				# Exposed dark slate scree breaking through frost.
-				box(p+v+Vector3.UP*0.06,Vector3(rng.randf_range(0.32,0.72),rng.randf_range(0.10,0.24),rng.randf_range(0.26,0.58)),Color("465568"),rng.randf_range(-0.18,0.18))
-			else:
-				# Small wind-packed frost crust chips & alpine lichen flecks.
-				box(p+v+Vector3.UP*0.025,Vector3(rng.randf_range(0.18,0.42),0.05,rng.randf_range(0.16,0.34)),[Color("9fb4c7"),Color("768c9f"),Color("d7e4ef")][j%3],0.0)
-		return
-	if district in preload("res://scripts/Terrain.gd").RURAL:
-		for j: int in 56:
-			var v: Vector3 = Vector3(rng.randf_range(-4,4),0,rng.randf_range(-4,4))
-			if kind=="=" and minf(absf(v.x),absf(v.z))<2.2:
-				continue
-			box(p+v,Vector3(0.075,0.24,0.09),[Color("8ead58"),Color("355e4b"),Color("ecb44e")][j%3],0.4)
-		return
+	if district==43 or district in preload("res://scripts/Terrain.gd").RURAL:
+		edge_clusters(p,kind,district!=43)
 
+func edge_clusters(p: Vector3,kind: String,grass: bool) -> void:
+	if kind not in [".","="]:
+		return
+	var cell := Vector2i(roundi(p.x/CELL),roundi(p.z/CELL))
+	for edge: Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+		var neighbor := tile(cell.x+edge.x,cell.y+edge.y)
+		# Leave connected roads, bridges and door thresholds clear.
+		if neighbor in ["=","B","H","F"] or (neighbor=="." and kind!="="):
+			continue
+		var outward := Vector3(edge.x,0,edge.y)
+		var tangent := outward.cross(Vector3.UP)
+		var phase := cell.x*2.3+cell.y*4.7+district+edge.x-edge.y*2
+		var root := p+outward*(3.15+.22*cos(phase))+tangent*1.9*sin(phase)
+		for i: int in 7:
+			var scale_factor := 1.0-i*.11
+			var offset := tangent*(i*.17*(1 if i%2 else -1))+outward*.24*sin(i*2.4+phase)
+			if grass:
+				var blade := Vector3(.085,.38*scale_factor,.09)
+				box(root+offset+Vector3.UP*blade.y*.4,blade,[Color("8ead58"),Color("355e4b"),Color("ecb44e")][i%3],.48*sin(i+phase))
+			else:
+				var tint: Color = [ground.darkened(.15),lane,ground.lightened(.13)][i%3]
+				var size := Vector3(.62,.16,.32)*scale_factor
+				oval(root+offset+Vector3.UP*.025,size,tint,.15*sin(phase+i))
 
 func forest(p: Vector3,mountain: bool) -> void:
 	if preload("res://scripts/Depths.gd").obstacle(self,p):

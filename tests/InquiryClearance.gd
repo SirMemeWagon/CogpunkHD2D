@@ -21,21 +21,38 @@ func _ready() -> void:
 			if point not in reserved:
 				push_error("Missing reservation for case %d at %s" % [id,point])
 				failed = true
-			# The closest point on each continuous jitter interval covers its worst roll.
-			for z: int in range(-region.half.y,region.half.y+1):
-				for x: int in range(-region.half.x,region.half.x+1):
-					if region.tile(x,z) not in ["=","."] or absf(region.Paths.height(stage,x*8))>0.1:
-						continue
-					var spot := Vector3(clampf(point.x,x*8-1.6,x*8+1.6),0,z*8-2.35)
-					if spot.distance_to(point)<3.6:
-						print("Case ",id," stage ",stage," nearby slot ",spot," for ",point)
-						if Residents.clears_evidence(spot,reserved):
-							push_error("Unsafe resident slot accepted")
-							failed = true
-			for resident: Dictionary in region.locals.values():
-				if point.distance_to(resident.point)<3.6:
-					push_error("Resident overlaps case %d at %s" % [id,point])
-					failed = true
+			if Residents.clears_evidence(point,reserved):
+				push_error("Reserved point accepted for case %d" % id)
+				failed = true
 		await get_tree().process_frame
+	for stage: int in Residents.CITIES+Residents.TOWNS:
+		var first: Dictionary = {}
+		for visit: int in 2:
+			game.enter(stage)
+			var region: Variant = game.district
+			# StoryHalls bypasses Region._ready. Exercise the placement rules
+			# against those reserved points without adding extras in production.
+			if region.get_script()==preload("res://scripts/StoryHalls.gd"):
+				Residents.populate(region)
+			var layout: Dictionary = {}
+			var reserved := Inquiry.reserved_places(stage)
+			for resident: Dictionary in region.locals.values():
+				var p: Vector3 = resident.point
+				if not region.street_open(p) or not Residents.clears_evidence(p,reserved):
+					push_error("Unsafe resident in %d at %s" % [stage,p])
+					failed = true
+				for other: Vector3 in region.points.values()+layout.values():
+					if p.distance_to(other)<5.3:
+						push_error("Crowded resident in %d at %s" % [stage,p])
+						failed = true
+				layout[resident.id] = p
+			if visit==0:
+				first = layout
+			elif layout.is_empty() or layout!=first:
+				push_error("Missing or unstable residents in %d" % stage)
+				failed = true
+			else:
+				print("PASS district ",stage," reload, residents ",layout.size())
+			await get_tree().process_frame
 	print("Checked ",checked," fixed city/town evidence positions")
 	get_tree().quit(1 if failed or checked<4 else 0)
