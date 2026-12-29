@@ -1,0 +1,291 @@
+extends RefCounted
+const CASES = preload("res://scripts/Leads.gd").CASES
+const ALTERNATIVES = preload("res://scripts/Leads.gd").ALTERNATIVES
+const SOURCE := "field_evidence"
+const SPECIAL := {200:[11,"alek"],201:[66,"overlook"],202:[53,"knight"],203:[28,"switchyard"],204:[66,"gardeners"],205:[50,"arch"]}
+const PLACES := {
+	9:[Vector3(20,0,-6),Vector3(-20,0,-6)],16:[Vector3(23,0,5),Vector3(14,0,6)],
+	21:[Vector3(-19,0,5),Vector3(18,0,5)],86:[Vector3(19,0,-6),Vector3(-20,0,5)],
+	200:[Vector3(-3,0,16),Vector3(4,0,17)],201:[Vector3(-9,0,-6),Vector3(9,0,-6)],
+	202:[Vector3(-20,0,-6),Vector3(20,0,5)],203:[Vector3(20,0,-2),Vector3(-20,0,5)],
+	151:[Vector3(-18,0,5),Vector3(18,0,-6)],112:[Vector3(19,0,5),Vector3(-19,0,-2)],
+	113:[Vector3(20,0,5),Vector3(16,0,-2)],
+	162:[Vector3(-16,0,0),Vector3(16,0,0)],
+	169:[Vector3(-16,0,0),Vector3(16,0,0)]
+}
+const EXPERT := {9:1,10:6,14:2,50:1,75:3,86:2,104:7,110:7,151:4,162:4,169:1,200:2,201:2,202:4,203:6,205:5}
+var game: Variant
+
+static func expert(id: int) -> int:
+	var hero: int = EXPERT.get(id,6)
+	if hero==6 and SaveManager.progress>116:
+		return 3 if id in [118,125,126,144] else 5
+	return hero
+
+static func current() -> int:
+	var i := SaveManager.progress
+	if i in [16,17,18] and not GameState.flags.has("AlekDraw"):
+		return 200
+	if i==19 and not GameState.flags.has("CageBill"):
+		return 201
+	if i==78:
+		if not GameState.flags.has("ChoirTransit"):
+			return 202
+		if not GameState.flags.has("ReliefTrain"):
+			return 203
+	if i==86 and not GameState.flags.has("DustSample"):
+		return 204
+	if i==146 and not GameState.flags.has("Evacuation"):
+		return 205
+	return i if CASES.has(i) else -1
+
+func anchor(id: int) -> Array:
+	if SPECIAL.has(id):
+		return SPECIAL[id]
+	return game.Story.STEPS[id]
+
+func state(id: int) -> Dictionary:
+	return GameState.flags.get("Inquiry"+str(id),{})
+
+# Follow-up field actions use the same saved record as the deduction.
+func follow_key(id: int) -> String:
+	if id==9:
+		return "garden" if state(id).route==0 else "library"
+	if id==203:
+		return "gun_relay" if state(id).get("phase")==4 else "brakes"
+	return ""
+
+func guide() -> String:
+	var id := current()
+	if id<0 or anchor(id)[0]!=game.stage:
+		return ""
+	if state(id).get("phase",0)>=4:
+		return follow_key(id)
+	return SOURCE if game.district.points.has(SOURCE) else anchor(id)[1]
+
+func objective() -> String:
+	var id := current()
+	if id<0 or game.stage in [game.CAMP,game.MANOR,game.WING]:
+		return ""
+	var a := anchor(id)
+	if game.stage!=a[0]:
+		if id>=200:
+			return game.TITLES[a[0]]+" / "+CASES[id][0]
+		return ""
+	var file := state(id)
+	match int(file.get("phase",0)):
+		1: return "Inspect the "+CASES[id][2+int(file.route)]
+		2: return "Journal / Connect the evidence"
+		3: return "Report to "+CASES[id][0]
+		4,5: return "Use / "+game.district.labels[follow_key(id)].text
+	return "Question "+CASES[id][0] if id>=200 else ""
+
+func clear_source() -> void:
+	var r: Variant = game.district
+	if r.labels.has(SOURCE):
+		r.labels[SOURCE].queue_free()
+		for dict: Dictionary in [r.labels,r.markers,r.points]:
+			dict.erase(SOURCE)
+	game.route_cache = ""
+
+func refresh() -> void:
+	clear_source()
+	var id := current()
+	if id<0 or game.stage!=anchor(id)[0] or state(id).get("phase",0)!=1:
+		return
+	var r: Variant = game.district
+	var start: Vector3 = r.points[anchor(id)[1]]
+	var choice: int = state(id).route
+	var pos: Vector3 = start
+	if PLACES.has(id):
+		pos = PLACES[id][choice]
+	else:
+		# Search from the speaker along connected walkable ground, avoiding
+		# every existing marker and the party's interaction radius.
+		var best := -INF
+		for j: int in 32:
+			var d := Vector3.RIGHT.rotated(Vector3.UP,(j+choice*16)*TAU/32.)
+			for distance: int in range(1,15):
+				var p := start+d*distance
+				if not r.street_open(p):
+					break
+				if distance<5:
+					continue
+				var score := distance-0.28*j
+				for other: Vector3 in r.points.values():
+					if p.distance_to(other)<3.6:
+						score -= 50
+				if score>best:
+					best = score
+					pos = p
+	pos.y = r.Paths.height(game.stage,pos.x)
+	r.mark(SOURCE,"Inspect / "+CASES[id][2+choice],pos)
+	var label: Label3D = r.labels[SOURCE]
+	label.position = pos+Vector3.UP*1.65
+	# Keep the source removable on completion, including its physical prop.
+	var desk := Node3D.new()
+	r.add_child(desk)
+	desk.position = pos+Vector3.FORWARD*.56
+	label.tree_exiting.connect(desk.queue_free)
+	for i: int in 5:
+		var part := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = [Vector3(1,.14,.72),Vector3(.38,.8,.38),Vector3(1.25,.13,.78),Vector3(.9,.06,.54),Vector3(.12,.08,.55)][i]
+		part.mesh = mesh
+		part.position.y = [.07,.48,.92,1.014,1.06][i]
+		part.material_override = r.surface([r.BRASS,r.INK,r.BRASS,Color("fff4cb"),Color("ad3731")][i])
+		desk.add_child(part)
+
+func handle(key: String) -> bool:
+	var id := current()
+	if id<0:
+		return false
+	var a := anchor(id)
+	if id>=200 and SaveManager.progress<game.Story.STEPS.size():
+		var step: Array = game.Story.STEPS[SaveManager.progress]
+		if game.stage==step[0] and key==step[1] and (game.stage!=a[0] or key!=a[1]):
+			if id in [202,203]:
+				game.cross(a[0],"gate_light" if id==202 else "brother")
+			else:
+				game.say([objective()],game.close)
+			return true
+	if game.stage!=a[0]:
+		return false
+	var file := state(id)
+	var row: Array = CASES[id]
+	var phase: int = file.get("phase",0)
+	if phase>=4 and key in [a[1],follow_key(id),"gun_relay","brakes"]:
+		if key!=follow_key(id):
+			game.say([objective()],game.close)
+		elif id==9:
+			file.phase = 3
+			game.Journal.collect("Gala contract","The glass order and the royal catalogue have the same stamp. Take both to Elincia.")
+			game.say(["Max  /  Keep your voice down. I took the kitchen job for a look at their delivery book. Hold that rubbing against my order.","Shinjiro  /  Three cuts. Elincia should see this."],game.close)
+		elif key=="gun_relay":
+			file.phase = 5
+			game.district.signal_cut()
+			game.say(["Recon  /  The loaders are dead. Now use the examiner's code at the west brake stand."],game.close)
+		else:
+			file.phase = 3
+			game.say(["The points swing over. A hospital car rolls clear of the gun train.","Recon  /  Tell the forewoman she has her engine."],game.close)
+		game.route_cache = ""
+		return true
+	if key==SOURCE and phase==1:
+		file.phase = 2
+		clear_source()
+		game.Journal.collect(row[2+int(file.route)],row[4])
+		var hero: int = expert(id)
+		var line: String = row[4]
+		if file.route==1:
+			line = PartyManager.actors[hero].name+"  /  "+line
+		game.say([line],game.camp.quests)
+		return true
+	if key!=a[1]:
+		return false
+	match phase:
+		0: game.say([row[0]+"  /  "+row[1]],choose.bind(id))
+		1: game.say([objective()+" before we decide."],game.close)
+		2: game.camp.quests()
+		3:
+			match id:
+				200,201: return false
+				202: game.say(["Okarthel  /  My oath comes from Perth, across the planes. I don't need your vestments to stand between a child and a blade.","Choir examiner  /  Then prove it. The zealots have set a ward against every refugee on that train. Break their sentinel in the court."],game.start_fight.bind(8,"trial"))
+				203: game.say(["Rail forewoman  /  The gun loaders have stopped. We can pull the wounded out and bring siege crews up. Get back to Crex at the mountain road."],dispatch)
+				204: game.say(["Recon  /  One grain left a pit in my coin. A barrel could bring down a whole ward. Let's compare this with Char's drawing at the university."],complete.bind("DustSample"))
+				205: game.say(["Tribal envoy  /  Open the arch. My people will hold the rear while you take the wounded through."],complete.bind("Evacuation"))
+				_: return false
+	return true
+
+func choose(id: int) -> void:
+	var row: Array = CASES[id]
+	var ui: Variant = game.camp
+	ui.page("Lines of inquiry")
+	ui.note(row[0]+"   /   "+row[1])
+	ui.option("Inspect the "+row[2],accept.bind(id,0))
+	var hero: int = expert(id)
+	if hero in PartyManager.active or hero in PartyManager.bench:
+		ui.option(PartyManager.actors[hero].name+"  /  Examine the "+row[3],accept.bind(id,1))
+
+func accept(id: int,choice: int) -> void:
+	if current()!=id or not state(id).is_empty():
+		return
+	GameState.flags["Inquiry"+str(id)] = {"route":choice,"phase":1}
+	game.Journal.collect("Lead / "+CASES[id][2+choice],CASES[id][1])
+	game.close()
+	refresh()
+	game.update_target()
+
+func journal(ui: Variant) -> void:
+	var id := current()
+	if id<0 or state(id).get("phase",0)!=2:
+		return
+	var row: Array = CASES[id]
+	ui.note(row[1])
+	ui.note(row[4])
+	var count := 3 if ALTERNATIVES.has(id) else 2
+	for i: int in count:
+		var answer: int = (i+id+int(state(id).route))%count
+		ui.option(ALTERNATIVES[id][0] if answer==2 else row[5+answer],infer.bind(id,answer))
+
+func infer(id: int,answer: int) -> void:
+	if current()!=id or state(id).get("phase",0)!=2:
+		return
+	if answer!=0 and not (answer==2 and ALTERNATIVES.has(id)):
+		game.say(["That doesn't fit the evidence. "+CASES[id][4]],game.camp.quests)
+		return
+	state(id).phase = 4 if id in [9,203] else 3
+	var clue: String = CASES[id][0]+" / "+CASES[id][2+int(state(id).route)]
+	state(id).deduction = answer
+	game.Journal.collect(clue,ALTERNATIVES[id][1] if answer==2 else CASES[id][5])
+	game.close()
+	game.update_target()
+	if answer==2:
+		var item: int = ALTERNATIVES[id][2]
+		GameState.inventory[item] = GameState.inventory.get(item,0)+1
+		game.say([CASES[id][0]+"  /  "+ALTERNATIVES[id][1],"Recovered with the evidence: "+GameState.items[item].name+" ×1"],game.close)
+
+func complete(flag: String) -> void:
+	GameState.flags[flag] = true
+	game.close()
+	refresh()
+	game.update_target()
+
+func dispatch() -> void:
+	complete("ReliefTrain")
+	game.Journal.collect("Relief train","The siege crew can reach Ironwall. Meet Crex at the climb in the Ashen Marches.")
+	game.cross(21,"iron")
+
+func trial_won() -> void:
+	complete("ChoirTransit")
+	game.Journal.collect("Brake cipher","Fort Light released the brake codes. Divert the Sovereign's gun train in the Mountain Forge yard.")
+	game.say(["Choir examiner  /  Those families are through. Take the brake cipher to the outer yard at Mountain Forge. Only its locomotives can pull siege guns up to Ironwall."],game.cross.bind(28,"brother"))
+
+const MARKS := {"dock":["a toothed wheel","flour in the seams"],"chest":["a brass boot","blue wax on the flap"]}
+
+func parcel_choice(request: String,item: String) -> void:
+	game.camp.page("Lost freight")
+	game.camp.option("Ask for the owner's stamp",take_job.bind(request,item,0))
+	game.camp.option("Iziz / Ask about traces of use",take_job.bind(request,item,1))
+
+func take_job(request: String,item: String,route: int) -> void:
+	if SaveManager.journal.has(request):
+		return
+	SaveManager.journal.append(request)
+	GameState.flags["Mark_"+item] = route
+	game.Journal.collect(request,"Look for "+MARKS[item][route]+".")
+	game.say(["You'll know it by "+MARKS[item][route]+"."],game.camp.quests if GameState.flags.has(item) else game.close)
+
+func parcel_check(ui: Variant,item: String) -> void:
+	if not GameState.flags.has(item) or GameState.flags.has("Matched_"+item):
+		return
+	var route: int = GameState.flags.get("Mark_"+item,0)
+	ui.note("Inspect the wrapping. Your parcel should have "+MARKS[item][route]+".")
+	for id: String in MARKS:
+		ui.option("Match / "+MARKS[id][route],identify.bind(item,id))
+
+func identify(item: String,value: String) -> void:
+	if item!=value:
+		game.say(["The mark belongs to a different worker."],game.camp.quests)
+		return
+	GameState.flags["Matched_"+item] = true
+	game.say(["The mark matches. Return the parcel to the "+("miller." if item=="dock" else "porter.")],game.close)
