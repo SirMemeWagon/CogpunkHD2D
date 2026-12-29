@@ -13,7 +13,8 @@ func _ready() -> void:
 	masonry = COAL if iron else TIMBER if district==67 else IVORY
 	foundations(["..X=X..","..===..","=======","..===..","..X=X.."])
 	accent = Color("ff6925") if iron else JADE
-	box(Vector3(0,-.53,0),Vector3(56,1,40),COAL if iron else Color("9c846f") if district==67 else Color("aaa2a2"))
+	# Terrace foundations are collision only. Match their top at y = 0.
+	box(Vector3(0,-.5,0),Vector3(56,1,40),COAL if iron else Color("9c846f") if district==67 else Color("aaa2a2"))
 	for side: int in [-1,1]:
 		for z: int in [-16,16]:
 			var p := Vector3(side*8,0,z)
@@ -81,7 +82,7 @@ func hall(p: Vector3,c: Color) -> void:
 		for j: int in 4:
 			var q := p+Vector3(side*4.6,0,j*3.35)
 			block_prop(q,Vector3(3,1,.95))
-			box(q+Vector3.UP*.52,Vector3(3,1,.95),TIMBER)
+			box(q+Vector3.UP*.495,Vector3(3,.99,.95),TIMBER)
 			box(q+Vector3.UP*1.04,Vector3(3.24,.1,1.14),c)
 			for offset: int in [-1,1]:
 				pipe(q+Vector3(offset,1.21,0),.24,.16,BRASS)
