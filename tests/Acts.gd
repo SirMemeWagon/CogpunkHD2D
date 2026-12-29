@@ -120,7 +120,8 @@ func _ready() -> void:
 				g.interact()
 				finish()
 			check(g.inquiry.state(id).phase==3 and before==SaveManager.progress,"return required")
-		check(evidence_spots[0].distance_to(evidence_spots[1])>1.0,"distinct evidence routes "+str(id))
+		var separation := evidence_spots[0].distance_to(evidence_spots[1])
+		check(separation>=g.inquiry.EVIDENCE_CLEARANCE,"evidence separation %d %.2f m" % [id,separation])
 		if id in [9,14,202,203]:
 			approach(a[1])
 			g.interact()

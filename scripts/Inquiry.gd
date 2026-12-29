@@ -101,6 +101,27 @@ func clear_source() -> void:
 			dict.erase(SOURCE)
 	game.route_cache = ""
 
+func _evidence_site(start: Vector3, choice: int, occupied: Array) -> Vector3:
+	var r: Variant = game.district
+	var pos := start
+	var best := -INF
+	for j: int in 32:
+		var d := Vector3.RIGHT.rotated(Vector3.UP,(j+choice*16)*TAU/32.)
+		for distance: int in range(1,15):
+			var p := start+d*distance
+			if not r.street_open(p):
+				break
+			if distance<5:
+				continue
+			var score := distance-0.28*j
+			for other: Vector3 in occupied:
+				if p.distance_to(other)<EVIDENCE_CLEARANCE:
+					score -= 50
+			if score>best:
+				best = score
+				pos = p
+	return pos
+
 func refresh() -> void:
 	clear_source()
 	var id := current()
@@ -117,22 +138,11 @@ func refresh() -> void:
 		var occupied: Array = r.points.values()
 		for resident: Dictionary in r.locals.values():
 			occupied.append(resident.point)
-		var best := -INF
-		for j: int in 32:
-			var d := Vector3.RIGHT.rotated(Vector3.UP,(j+choice*16)*TAU/32.)
-			for distance: int in range(1,15):
-				var p := start+d*distance
-				if not r.street_open(p):
-					break
-				if distance<5:
-					continue
-				var score := distance-0.28*j
-				for other: Vector3 in occupied:
-					if p.distance_to(other)<EVIDENCE_CLEARANCE:
-						score -= 50
-				if score>best:
-					best = score
-					pos = p
+		# Reconstruct the first site even when route 1 is chosen directly or reloaded.
+		pos = _evidence_site(start,0,occupied)
+		if choice==1:
+			occupied.append(pos)
+			pos = _evidence_site(start,1,occupied)
 	pos.y = r.Paths.height(game.stage,pos.x)
 	r.mark(SOURCE,"Inspect / "+CASES[id][2+choice],pos)
 	var label: Label3D = r.labels[SOURCE]
