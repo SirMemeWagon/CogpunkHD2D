@@ -4,7 +4,7 @@ const THEMES: Dictionary = {4:"rail",5:"war",12:"port",13:"port",14:"war",15:"fo
 const PEOPLE: Dictionary = {
 	"elder":"cast9","kaede":"cast8","shrine":"cast13","wylde":"npc2","agovan":"npc3",
 	"crex":"cast10","char":"cast12","varik":"extras8","heir":"extras6","helm":"alek","final":"alek",
-	"brother":"extras5","host":"extras7","study":"extras7","old_friend":"npc0"
+	"brother":"extras5","host":"extras7","study":"elincia","old_friend":"npc0"
 }
 
 static func apply(region: Variant) -> void:

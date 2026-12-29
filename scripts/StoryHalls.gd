@@ -95,7 +95,7 @@ func university() -> void:
 	mark("sky","Upper wards",Vector3(24,0,13))
 	preload("res://scripts/FieldLandmarks.gd").observatory(self,points.study)
 	if Scenery.elincia_in_spirehaven():
-		Scenery.actor(self,"study",points.study,"extras7")
+		Scenery.actor(self,"study",points.study,"elincia")
 	else:
 		labels.study.text = "Observatory • Field note"
 	disc(Vector3.UP*.012,7.4,.075,BRASS)
@@ -242,9 +242,9 @@ func banquet_hall() -> void:
 		Scenery.actor(self,"alek",points.alek,"alek")
 	if Scenery.elincia_in_spirehaven():
 		mark("elincia","Lady Elincia",Vector3(7,0,-5))
-		Scenery.actor(self,"elincia",points.elincia,"extras7")
+		Scenery.actor(self,"elincia",points.elincia,"elincia")
 	mark("musicians","Gala musicians",Vector3(-20,0,8))
-	Scenery.actor(self,"musicians",points.musicians,"npc3")
+	Scenery.actor(self,"musicians",points.musicians,"gala_quartet")
 	rug(Vector3.ZERO,28,RED)
 	hall(Vector3(-20,0,-6),RED)
 	hall(Vector3(20,0,-6),IVORY)
