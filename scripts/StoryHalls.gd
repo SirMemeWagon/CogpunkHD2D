@@ -85,8 +85,8 @@ func hall(p: Vector3,c: Color) -> void:
 			box(q+Vector3.UP*.495,Vector3(3,.99,.95),TIMBER)
 			box(q+Vector3.UP*1.04,Vector3(3.24,.1,1.14),c)
 			for offset: int in [-1,1]:
-				pipe(q+Vector3(offset,1.21,0),.24,.16,BRASS)
-				pipe(q+Vector3(offset,1.44,0),.07,.38,LIGHT)
+				pipe(q+Vector3(offset,1.17,0),.24,.16,BRASS)
+				pipe(q+Vector3(offset,1.40,0),.07,.38,LIGHT)
 
 func university() -> void:
 	mark("return","Spirehaven Quay",Vector3(0,0,16))

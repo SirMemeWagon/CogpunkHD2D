@@ -13,6 +13,17 @@ func _ready() -> void:
 		var floor_y := -INF
 		var bases: Array[AABB] = []
 		var undersides: Array[Vector3] = []
+		var holders: Dictionary[Vector2,float] = {}
+		var candles: Dictionary[Vector2,float] = {}
+		for child: Node in room.get_children():
+			if child is MeshInstance3D and child.mesh is CylinderMesh:
+				var cylinder := child.mesh as CylinderMesh
+				var slot := Vector2(child.position.x,child.position.z).snappedf(.001)
+				var bottom: float = child.position.y-cylinder.height*.5
+				if is_equal_approx(cylinder.bottom_radius,.24):
+					holders[slot] = bottom
+				elif is_equal_approx(cylinder.bottom_radius,.07):
+					candles[slot] = bottom
 		for group: Array in room.batches.values():
 			for pose: Transform3D in group:
 				var bounds := pose * AABB(-Vector3.ONE*.5,Vector3.ONE)
@@ -22,6 +33,12 @@ func _ready() -> void:
 					bases.append(bounds)
 				elif Vector2(bounds.size.x,bounds.size.z).is_equal_approx(Vector2(3.24,1.14)):
 					undersides.append(bounds.get_center()-Vector3.UP*bounds.size.y*.5)
+					for offset: int in [-1,1]:
+						var slot := Vector2(bounds.get_center().x+offset,bounds.get_center().z).snappedf(.001)
+						# The candle sits .04 inside the .16-high brass holder.
+						check(holders.has(slot) and is_equal_approx(holders[slot],bounds.end.y)
+							and candles.has(slot) and is_equal_approx(candles[slot],bounds.end.y+.12),
+							"district %d holder flush and candle inset at %s" % [id,slot])
 		check(is_zero_approx(floor_y),"district %d floor at walk height" % id)
 		check(bases.size()==TABLE_COUNTS[id] and undersides.size()==bases.size(),
 			"district %d side table count" % id)
