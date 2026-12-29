@@ -56,6 +56,11 @@ void fragment(){
 		if(roof){u=vec3(0,0,1); v=vec3(-sign(axis.x+0.0001),0,0);}
 	}
 	vec2 uv=vec2(dot(u,world),-dot(v,world))*frequency;
+	if(snow){
+		// Skew the ice grain across the grid and break up mirrored seams.
+		uv=mat2(vec2(.8,.6),vec2(-.6,.8))*uv;
+		uv+=.045*sin(uv.yx*6.0+uv*2.0);
+	}
 	// Project the eye onto the same world axes as the painted relief.
 	if(!leaf && lit==0.){
 		vec3 eye=normalize((INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz);
@@ -84,8 +89,8 @@ void fragment(){
 		float path=smoothstep(.12,.85,UV.x+(paint.r-.5)*.35);
 		if(snow){
 			// Powder fills the ice grain away from the compacted blue track.
-			vec3 frost=mix(vec3(.71,.84,.96),pigment,.26+.30*path);
-			color=frost*(.78+.34*paint)*mix(1.,.72,path);
+			vec3 frost=mix(vec3(.58,.77,.96),pigment,.24+.22*path);
+			color=frost*(.78+.34*paint)*mix(vec3(1.),vec3(.53,.68,.81),path);
 		}else{
 			color*=mix(vec3(1.),trail_tint.rgb*1.55,path);
 		}
