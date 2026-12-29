@@ -32,10 +32,20 @@ func wait_for_navigation(phase: String) -> bool:
 	check(false,"Navigation sync timed out in %s on %s at %s"%[district.name,phase,spawn])
 	return false
 
+func prepare_ironwall() -> void:
+	# Acts --border plays both inquiries. Check the map at each handoff here.
+	for id: int in [202,203]:
+		check(game.inquiry.current()==id,"Expected Ironwall inquiry "+str(id))
+		game.enter(7)
+		check(not game.district.points.has("expedition"),"Early Ironwall gate during "+str(id))
+		GameState.flags["ChoirTransit" if id==202 else "ReliefTrain"] = true
+	check(game.inquiry.current()==-1,"Ironwall inquiries still pending")
+
 func _ready() -> void:
 	game = preload("res://scenes/Main.tscn").instantiate()
 	add_child(game)
 	SaveManager.prefix = "user://expedition_review_"
+	var traversed := 0
 	for i: int in game.Expeditions.MAPS:
 		print("Checking ",i)
 		SaveManager.progress = i
@@ -45,14 +55,17 @@ func _ready() -> void:
 			for drop: Dictionary in GameState.enemies[id].drops:
 				check(GameState.items.has(int(drop.item_id)),"Missing drop")
 		check(GameState.items.has(data.loot),"Missing loot")
+		if i==78:
+			prepare_ironwall()
 		game.enter(7)
-		check(game.district.points.has("expedition"),"No world gate "+str(i))
+		if not game.district.points.has("expedition"):
+			check(false,"No world gate %d (inquiry %d)"%[i,game.inquiry.current()])
+			continue
 		game.target = "expedition"
 		game.interact()
-		if not game.district.has_method("move_lock"):
-			push_error("Missing scene")
-			get_tree().quit(1)
-			return
+		if not game.district.has_method("move_lock") or game.district.scene_file_path!="res://scenes/dungeons/"+data.file+".tscn":
+			check(false,"Expected dungeon "+data.file)
+			continue
 		game.threat = 9999
 		if not await wait_for_navigation("entry"):
 			continue
@@ -65,6 +78,7 @@ func _ready() -> void:
 			r.interact_room(game,"note0")
 			drain()
 		check(GameState.flags.Evidence[r.record.title+" • 1 clue"].begins_with(data.voice),"Second hint")
+		var reached_boss := false
 		for n: int in 7:
 			var key: String = r.guide()
 			var path := NavigationServer3D.map_get_path(game.get_world_3d().navigation_map,game.team[0].position,r.points[key],true)
@@ -82,6 +96,7 @@ func _ready() -> void:
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png("res://.godot/"+data.file+".png")
 			if n==6:
+				reached_boss = true
 				break
 			game.interact()
 			if n%2==1:
@@ -103,7 +118,7 @@ func _ready() -> void:
 				if not await wait_for_navigation("reload"):
 					break
 				check(r.step()==4 and r.gates[1].collision_layer==0,"Bridge restored")
-		if r.step()==6:
+		if reached_boss and r.step()==6:
 			if i==58:
 				game.place(r.points.lift)
 				r.interact_room(game,"lift")
@@ -116,7 +131,9 @@ func _ready() -> void:
 			r.interact_room(game,"loot")
 			drain()
 			check(GameState.flags.has(r.flag+"_loot"),"Chest")
+			traversed += 1
 			print("Traversed ",data.title)
+	check(traversed==game.Expeditions.MAPS.size(),"Incomplete expedition coverage: "+str(traversed))
 	DirAccess.remove_absolute(SaveManager.path(1))
 	AudioManager.stop_all()
 	get_tree().quit(1 if failed else 0)
