@@ -23,6 +23,8 @@ static func zone(tile: String) -> Texture2D:
 	return load(base+".png" if ResourceLoader.exists(base+".png") else base+".jpg")
 
 static func kind(r: Variant,c: Color) -> String:
+	if r.floor_art and (c==r.get("lane") or c==r.get("ground")):
+		return "wash"
 	if c==r.accent or c==r.LIGHT or c==LIT:
 		return "light"
 	if c in [GOLD,IRON,r.INK]:

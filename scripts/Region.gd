@@ -432,6 +432,10 @@ func _ready() -> void:
 	lane = Color("b79265") if district==7 else ground.lightened(0.22)
 	Scenery.apply(self)
 	FinalScenery.apply(self)
+	var biome: String = preload("res://scripts/Terrain.gd").BIOMES.get(district,"")
+	if not biome.is_empty():
+		floor_art = Paint.zone(biome)
+		floor_frequency = 0.083 if district==43 else 0.125
 	var terrain := preload("res://scripts/Terrain.gd").new()
 	for z: int in range(-half.y,half.y+1):
 		for x: int in range(-half.x,half.x+1):
@@ -552,6 +556,18 @@ func pave(p: Vector3,kind: String) -> void:
 			box(p+beam,Vector3(7.96,0.18,0.31) if district==9 else Vector3(0.31,0.18,7.96),Color("875232"))
 		for side: int in [-1,1]:
 			box(p+Vector3(side*3.9,0.44,0) if district==9 else p+Vector3(0,0.44,side*3.9),Vector3(0.1,0.12,8) if district==9 else Vector3(8,0.12,0.1),BRASS)
+		return
+	if district==43:
+		for j: int in 24:
+			var v: Vector3 = Vector3(rng.randf_range(-3.6,3.6),0,rng.randf_range(-3.6,3.6))
+			if kind=="=" and minf(absf(v.x),absf(v.z))<2.2:
+				continue
+			if j%3==0:
+				# Exposed dark slate scree breaking through frost.
+				box(p+v+Vector3.UP*0.06,Vector3(rng.randf_range(0.32,0.72),rng.randf_range(0.10,0.24),rng.randf_range(0.26,0.58)),Color("465568"),rng.randf_range(-0.18,0.18))
+			else:
+				# Small wind-packed frost crust chips & alpine lichen flecks.
+				box(p+v+Vector3.UP*0.025,Vector3(rng.randf_range(0.18,0.42),0.05,rng.randf_range(0.16,0.34)),[Color("9fb4c7"),Color("768c9f"),Color("d7e4ef")][j%3],0.0)
 		return
 	if district in preload("res://scripts/Terrain.gd").RURAL:
 		for j: int in 56:
@@ -701,7 +717,7 @@ func mark(key: String,caption: String,p: Vector3) -> void:
 		glow.position = pedestal+Vector3.UP*1.85
 		add_child(glow)
 		return
-	if key=="field_evidence" or district in [7,8,11,28,29,39,53,63,64,65,66,67,68] or key in ["fast_track","study","inscription"]:
+	if key=="field_evidence" or district in [7,8,11,28,29,39,43,53,63,64,65,66,67,68] or key in ["fast_track","study","inscription"]:
 		return
 	if district==0 and key=="smith":
 		lamp(p+Vector3(-3.48,0,0.19))

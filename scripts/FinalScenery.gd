@@ -11,7 +11,12 @@ static func apply(r: Variant) -> void:
 	r.water = c.darkened(0.64)
 	r.accent = Color("ffe094")
 	match r.district:
-		43,44,45,62: r.accent = Color("7afffc")
+		43:
+			r.ground = Color("5f768d")
+			r.lane = Color("b7cadb")
+			r.water = Color("2b4358")
+			r.accent = Color("7afffc")
+		44,45,62: r.accent = Color("7afffc")
 		46,59,60: r.accent = Color("ff4167")
 		50,51: r.accent = Color("8affa4")
 		56,57,61: r.accent = Color("c487ff")

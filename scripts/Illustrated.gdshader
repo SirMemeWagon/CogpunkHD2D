@@ -16,6 +16,8 @@ uniform bool roof;
 uniform bool leaf;
 uniform bool terrain = false;
 uniform bool zone_floor = false;
+uniform vec4 trail_tint : source_color = vec4(0.0);
+uniform bool snow = false;
 vec2 mirrored(vec2 coord) {
 	vec2 pad = 0.5/vec2(textureSize(base_map,0));
 	return clamp(1.0-abs(mod(coord,2.0)-1.0),pad,1.0-pad);
@@ -78,6 +80,16 @@ void fragment(){
 	}
 	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*(u*bump.x+v*bump.y));
 	vec3 color=tint.rgb*pigment*gain*(vec3(0.66,0.68,0.76)+paint*0.64);
+	if(zone_floor && trail_tint.a>0.0){
+		float path=smoothstep(.12,.85,UV.x+(paint.r-.5)*.35);
+		if(snow){
+			// Powder fills the ice grain away from the compacted blue track.
+			vec3 frost=mix(vec3(.71,.84,.96),pigment,.26+.30*path);
+			color=frost*(.78+.34*paint)*mix(1.,.72,path);
+		}else{
+			color*=mix(vec3(1.),trail_tint.rgb*1.55,path);
+		}
+	}
 	if(leaf){
 		float pattern=texture(brush,vec2(world.x+world.z,world.y-world.z)*0.44).r;
 		color *= mix(vec3(0.49,0.7,0.87),vec3(2.45,1.98,1.17),smoothstep(0.36,0.86,pattern+axis.y*0.2));

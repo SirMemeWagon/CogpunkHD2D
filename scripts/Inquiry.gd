@@ -14,6 +14,7 @@ const PLACES := {
 	14:[Vector3(-20,0,5),Vector3(20,0,-6)],
 	20:[Vector3(-20,0,-6),Vector3(20,0,5)],
 	87:[Vector3(-20,0,-1),Vector3(11,0,3)],
+	120:[Vector3(24,0,-18.2),Vector3(24,0,-2.2)],
 	155:[Vector3(-16,0,0),Vector3(16,0,0)],
 	162:[Vector3(-16,0,0),Vector3(16,0,0)],
 	169:[Vector3(-16,0,0),Vector3(16,0,0)]
@@ -153,7 +154,7 @@ func refresh() -> void:
 	prop.position = pos+Vector3.FORWARD*.56
 	label.tree_exiting.connect(prop.queue_free)
 	if id==120:
-		label.position = prop.position+Vector3.UP*2.35
+		label.position = prop.position+Vector3.UP*2.75
 		r.markers[SOURCE].set_meta("evidence_icon","giant" if choice==0 else "chalice")
 		r.Marker.refresh(r.markers[SOURCE],game.stage,SOURCE)
 		_whiteout_relief(prop,r,choice)
@@ -169,22 +170,41 @@ func refresh() -> void:
 
 func _whiteout_relief(prop: Node3D,r: Variant,choice: int) -> void:
 	prop.name = "GiantCarving" if choice==0 else "ChaliceRelief"
-	var slate: Material = r.surface(Color("52647b"))
-	# Keep the silhouette readable across the pass's moving shadows.
+	var slate := _tundra_mat(r,Color("4a5c71"),0.38)
+	var cliff := _tundra_mat(r,Color("5a6f85"),0.32)
+	var deep_rock := _tundra_mat(r,Color("3b4b5d"),0.34)
+	var snow := _tundra_mat(r,Color("dce7f0"),0.42)
+	# Keep the carved silhouette readable across the pass's moving shadows.
 	var gold := r.surface(Color("e8b558")).duplicate() as StandardMaterial3D
 	gold.emission_enabled = true
 	gold.emission = Color("b87732")
 	gold.emission_energy_multiplier = .65
-	var stone: Material = r.surface(Color("a3afbd"))
-	# Tilt the carved face toward the field camera.
+	var stone: Material = r.surface(Color("92a4b6"))
+	var ridge := Node3D.new()
+	ridge.name = "Outcropping"
+	prop.add_child(ridge)
+	# Build a layered rocky alcove behind (-Z) the carved face so the relief stays fully visible.
+	_rock(ridge,Vector3(0,1.08,-0.92),Vector3(2.85,2.28,1.28),Vector3(-0.04,0.02,-0.02),cliff)
+	_rock(ridge,Vector3(-1.58,0.92,-0.62),Vector3(1.22,1.94,1.38),Vector3(0.06,0.22,0.16),deep_rock)
+	_rock(ridge,Vector3(1.62,0.98,-0.68),Vector3(1.32,2.08,1.42),Vector3(-0.05,-0.24,-0.14),slate)
+	_rock(ridge,Vector3(-0.82,2.02,-1.05),Vector3(1.75,1.05,1.45),Vector3(0.08,-0.12,0.14),cliff)
+	_rock(ridge,Vector3(0.78,2.06,-1.12),Vector3(1.92,1.12,1.52),Vector3(-0.06,0.14,-0.12),deep_rock)
+	# Extend back into the northern cliff cell so the outcrop never floats.
+	_rock(ridge,Vector3(0,1.22,-2.15),Vector3(4.3,2.65,1.65),Vector3(0.02,0.01,0.0),deep_rock)
+	# Low snowdrifts banking the flanking boulders and crowning the rocky ridge.
+	_rock(ridge,Vector3(-1.72,0.10,-0.02),Vector3(1.35,0.22,0.95),Vector3(0,0.24,-0.04),snow)
+	_rock(ridge,Vector3(1.70,0.12,-0.02),Vector3(1.42,0.24,0.92),Vector3(0,-0.26,-0.04),snow)
+	_rock(ridge,Vector3(0.0,0.07,0.08),Vector3(1.88,0.14,0.52),Vector3(0,0.02,0),snow)
+	_rock(ridge,Vector3(-0.86,2.42,-1.02),Vector3(1.62,0.26,1.26),Vector3(0.06,-0.08,0.10),snow)
+	_rock(ridge,Vector3(0.84,2.45,-1.08),Vector3(1.72,0.28,1.32),Vector3(-0.05,0.08,-0.10),snow)
+	_rock(ridge,Vector3(0.0,2.38,-0.88),Vector3(2.05,0.28,1.12),Vector3(0.08,0.02,0.0),snow)
+	# Tilt the recessed carved face slightly upward toward the field camera, proud of the back rock.
 	var face := Node3D.new()
 	prop.add_child(face)
-	face.position.y = .16
-	face.rotation.x = deg_to_rad(-16)
-	_slab(prop,Vector3(0,.12,0),Vector3(1.72,.24,.94),stone)
-	_slab(face,Vector3(0,.84,0),Vector3(1.48,1.72,.38),slate)
-	_slab(face,Vector3(0,.86,.19),Vector3(1.28,1.48,.05),r.surface(r.INK))
-	_slab(face,Vector3(0,1.71,0),Vector3(1.58,.12,.48),stone)
+	face.position = Vector3(0,0.16,0.0)
+	face.rotation.x = deg_to_rad(-14)
+	_slab(face,Vector3(0,.88,-.12),Vector3(1.54,1.74,.28),slate)
+	_slab(face,Vector3(0,.88,.04),Vector3(1.26,1.46,.08),r.surface(r.INK))
 	if choice==0:
 		_giant_carving(face,stone,gold,slate)
 		return
@@ -198,6 +218,42 @@ func _whiteout_relief(prop: Node3D,r: Variant,choice: int) -> void:
 	_course(face,1.10,1.36,.45,.51,gold)
 	_course(face,1.36,1.46,.56,.56,gold)
 	_slab(face,Vector3(0,1.15,.35),Vector3(.15,.15,.045),r.surface(Color("6be8ff"))).rotation.z = PI/4
+
+func _tundra_mat(r: Variant,color: Color,scale_uv: float) -> StandardMaterial3D:
+	var mat := r.surface(color).duplicate() as StandardMaterial3D
+	mat.heightmap_enabled = false
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3.ONE*scale_uv
+	return mat
+
+# Uneven, tapered facets break up the silhouette of both stone and wind-packed snow.
+func _crag(size: Vector3) -> ArrayMesh:
+	const Masonry = preload("res://scripts/Masonry.gd")
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var base: Array[Vector3] = []
+	var top: Array[Vector3] = []
+	for p: Vector2 in [Vector2(-.5,-.31),Vector2(-.24,-.5),Vector2(.36,-.46),Vector2(.5,-.17),
+			Vector2(.47,.28),Vector2(.21,.49),Vector2(-.29,.5),Vector2(-.48,.21)]:
+		base.append(Vector3(p.x,-.5,p.y)*size)
+		top.append(Vector3(p.x*.84+.03,.5,p.y*.84-.02)*size)
+	for i: int in base.size():
+		var normal := (top[i-1]-base[i-1]).cross(base[i]-base[i-1]).normalized()
+		Masonry.face(tool,[base[i-1],top[i-1],top[i],base[i]],normal,true)
+	Masonry.face(tool,top,Vector3.UP,true)
+	Masonry.face(tool,base,Vector3.DOWN,true)
+	tool.index()
+	return tool.commit()
+
+func _rock(parent: Node3D,pos: Vector3,size: Vector3,rot: Vector3,material: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = _crag(size)
+	part.position = pos
+	part.rotation = rot
+	part.material_override = material
+	parent.add_child(part)
+	return part
 
 func _giant_carving(face: Node3D,stone: Material,gold: Material,slate: Material) -> void:
 	var ice := StandardMaterial3D.new()
