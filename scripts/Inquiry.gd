@@ -11,6 +11,10 @@ const PLACES := {
 	202:[Vector3(-20,0,-6),Vector3(20,0,5)],203:[Vector3(20,0,-2),Vector3(-20,0,5)],
 	151:[Vector3(-18,0,5),Vector3(18,0,-6)],112:[Vector3(19,0,5),Vector3(-19,0,-2)],
 	113:[Vector3(20,0,5),Vector3(16,0,-2)],
+	14:[Vector3(-20,0,5),Vector3(20,0,-6)],
+	20:[Vector3(-20,0,-6),Vector3(20,0,5)],
+	87:[Vector3(-20,0,-1),Vector3(11,0,3)],
+	155:[Vector3(-16,0,0),Vector3(16,0,0)],
 	162:[Vector3(-16,0,0),Vector3(16,0,0)],
 	169:[Vector3(-16,0,0),Vector3(16,0,0)]
 }
