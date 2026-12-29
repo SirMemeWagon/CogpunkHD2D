@@ -2,6 +2,7 @@ extends RefCounted
 const CASES = preload("res://scripts/Leads.gd").CASES
 const ALTERNATIVES = preload("res://scripts/Leads.gd").ALTERNATIVES
 const SOURCE := "field_evidence"
+const EVIDENCE_CLEARANCE := 3.6
 const SPECIAL := {200:[11,"alek"],201:[66,"overlook"],202:[53,"knight"],203:[28,"switchyard"],204:[66,"gardeners"],205:[50,"arch"]}
 const PLACES := {
 	9:[Vector3(20,0,-6),Vector3(-20,0,-6)],16:[Vector3(23,0,5),Vector3(14,0,6)],
@@ -39,10 +40,18 @@ static func current() -> int:
 		return 205
 	return i if CASES.has(i) else -1
 
-func anchor(id: int) -> Array:
+static func anchor(id: int) -> Array:
 	if SPECIAL.has(id):
 		return SPECIAL[id]
-	return game.Story.STEPS[id]
+	return preload("res://scripts/Campaign.gd").STEPS[id]
+
+# Residents spawn before a route is chosen, and can persist through both choices.
+static func reserved_places(stage: int) -> Array[Vector3]:
+	var places: Array[Vector3] = []
+	for id: int in PLACES:
+		if anchor(id)[0]==stage:
+			places.append_array(PLACES[id])
+	return places
 
 func state(id: int) -> Dictionary:
 	return GameState.flags.get("Inquiry"+str(id),{})
@@ -115,7 +124,7 @@ func refresh() -> void:
 					continue
 				var score := distance-0.28*j
 				for other: Vector3 in occupied:
-					if p.distance_to(other)<3.6:
+					if p.distance_to(other)<EVIDENCE_CLEARANCE:
 						score -= 50
 				if score>best:
 					best = score
