@@ -250,7 +250,7 @@ func banquet_hall() -> void:
 	hall(Vector3(20,0,-6),IVORY)
 	var feast := Vector3(0,0,-8.5)
 	block_prop(feast,Vector3(10,1.1,2.2))
-	box(feast+Vector3.UP*.55,Vector3(9.8,1.0,2.0),TIMBER)
+	box(feast+Vector3.UP*.51,Vector3(9.8,1.02,2.0),TIMBER)
 	box(feast+Vector3.UP*1.08,Vector3(10.1,.12,2.25),IVORY)
 	box(feast+Vector3.UP*1.15,Vector3(9.8,.04,.75),RED)
 	for x: int in [-4,-2,0,2,4]:
