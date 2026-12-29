@@ -50,6 +50,13 @@ static func apply(region: Variant) -> void:
 
 const Atlas = preload("res://scripts/StripAtlas.gd")
 
+# Progress names the next scene, so each departure takes effect after its scene.
+static func alek_in_spirehaven() -> bool:
+	return SaveManager.progress <= 97 # Kingfisher commission
+
+static func elincia_in_spirehaven() -> bool:
+	return SaveManager.progress <= 150 # Cinderreach field laboratory
+
 static func actor(region: Variant, key: String, point: Vector3, art: String) -> void:
 	var npc: Sprite3D = Sprite3D.new()
 	npc.name = "NPC_"+key

@@ -932,6 +932,9 @@ func interact() -> void:
 	if stage==53 and target=="nave" and SaveManager.progress!=152:
 		say(["The singers have barred the sanctuary from within."],close)
 		return
+	if stage==8 and target=="study" and not district.Scenery.elincia_in_spirehaven():
+		say(["A note in Elincia's hand  /  We've moved the instruments to our field lab in Cinderreach. Please keep recording the stars here. We can barely see them through the mist."],close)
+		return
 	if stage==8 and target=="library" and SaveManager.progress<=9:
 		say(["Archivist  /  Speak to Lady Elincia in the rotunda for research clearance."],close)
 		return

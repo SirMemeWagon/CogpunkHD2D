@@ -93,8 +93,11 @@ func university() -> void:
 	mark("library","Ancient Kingdom Archives",Vector3(20,0,0))
 	mark("garden","Gala catering wing",Vector3(-20,0,0))
 	mark("sky","Upper wards",Vector3(24,0,13))
-	Scenery.actor(self,"study",points.study,"extras7")
 	preload("res://scripts/FieldLandmarks.gd").observatory(self,points.study)
+	if Scenery.elincia_in_spirehaven():
+		Scenery.actor(self,"study",points.study,"extras7")
+	else:
+		labels.study.text = "Observatory • Field note"
 	disc(Vector3.UP*.012,7.4,.075,BRASS)
 	disc(Vector3.UP*.056,7.12,.052,Color("38627e"))
 	for i: int in 5:
@@ -234,11 +237,13 @@ func tavern() -> void:
 func banquet_hall() -> void:
 	mark("lift","Grand Arena Lift",Vector3(0,0,14))
 	mark("table","Banquet table",Vector3(0,0,-5))
-	mark("alek","Sir Alek Alaine",Vector3(-7,0,-5))
-	mark("elincia","Lady Elincia",Vector3(7,0,-5))
+	if Scenery.alek_in_spirehaven():
+		mark("alek","Sir Alek Alaine",Vector3(-7,0,-5))
+		Scenery.actor(self,"alek",points.alek,"alek")
+	if Scenery.elincia_in_spirehaven():
+		mark("elincia","Lady Elincia",Vector3(7,0,-5))
+		Scenery.actor(self,"elincia",points.elincia,"extras7")
 	mark("musicians","Gala musicians",Vector3(-20,0,8))
-	Scenery.actor(self,"alek",points.alek,"alek")
-	Scenery.actor(self,"elincia",points.elincia,"extras7")
 	Scenery.actor(self,"musicians",points.musicians,"npc3")
 	rug(Vector3.ZERO,28,RED)
 	hall(Vector3(-20,0,-6),RED)
