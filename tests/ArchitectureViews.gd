@@ -22,7 +22,7 @@ func _ready() -> void:
 		assert(shot.get_size()==Vector2i(1280,720))
 		assert(shot.save_png("res://.godot/Architecture_"+room.record.file+".png")==OK)
 		print("PASS ",room.record.file," ",shot.get_size())
-		lens.fov = 22
+		lens.fov = 25.0
 	# Leave the draw callback and drain audio playback and queued frees before exit.
 	AudioManager.stop_all()
 	game.queue_free()
