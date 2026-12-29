@@ -257,8 +257,8 @@ func banquet_hall() -> void:
 	for x: int in [-4,-2,0,2,4]:
 		pipe(feast+Vector3(x,1.22,0),.32,.1,BRASS)
 		oval(feast+Vector3(x,1.42,0),Vector3(.42,.36,.42),Color("f3d5a5") if x==0 else IVORY)
-		pipe(feast+Vector3(x,1.35,.72),.08,.36,BRASS)
-		oval(feast+Vector3(x,1.6,.72),Vector3(.18,.26,.18),LIGHT)
+		pipe(feast+Vector3(x,1.32,.72),.08,.36,BRASS)
+		oval(feast+Vector3(x,1.57,.72),Vector3(.18,.26,.18),LIGHT)
 	for side: int in [-1,1]:
 		for x: int in [-12,12]:
 			lamp(Vector3(x,0,side*8))
