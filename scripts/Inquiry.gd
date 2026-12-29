@@ -148,10 +148,16 @@ func refresh() -> void:
 	var label: Label3D = r.labels[SOURCE]
 	label.position = pos+Vector3.UP*1.65
 	# Keep the source removable on completion, including its physical prop.
-	var desk := Node3D.new()
-	r.add_child(desk)
-	desk.position = pos+Vector3.FORWARD*.56
-	label.tree_exiting.connect(desk.queue_free)
+	var prop := Node3D.new()
+	r.add_child(prop)
+	prop.position = pos+Vector3.FORWARD*.56
+	label.tree_exiting.connect(prop.queue_free)
+	if id==120 and choice==1:
+		label.position = prop.position+Vector3.UP*2.35
+		r.markers[SOURCE].set_meta("chalice",true)
+		r.Marker.refresh(r.markers[SOURCE],game.stage,SOURCE)
+		_chalice_relief(prop,r)
+		return
 	for i: int in 5:
 		var part := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
@@ -159,7 +165,59 @@ func refresh() -> void:
 		part.mesh = mesh
 		part.position.y = [.07,.48,.92,1.014,1.06][i]
 		part.material_override = r.surface([r.BRASS,r.INK,r.BRASS,Color("fff4cb"),Color("ad3731")][i])
-		desk.add_child(part)
+		prop.add_child(part)
+
+func _chalice_relief(prop: Node3D,r: Variant) -> void:
+	prop.name = "ChaliceRelief"
+	var slate: Material = r.surface(Color("52647b"))
+	# Keep the silhouette readable across the pass's moving shadows.
+	var gold := r.surface(Color("e8b558")).duplicate() as StandardMaterial3D
+	gold.emission_enabled = true
+	gold.emission = Color("b87732")
+	gold.emission_energy_multiplier = .65
+	var stone: Material = r.surface(Color("a3afbd"))
+	# Tilt the carved face toward the field camera.
+	var face := Node3D.new()
+	prop.add_child(face)
+	face.position.y = .16
+	face.rotation.x = deg_to_rad(-16)
+	_slab(prop,Vector3(0,.12,0),Vector3(1.72,.24,.94),stone)
+	_slab(face,Vector3(0,.84,0),Vector3(1.48,1.72,.38),slate)
+	_slab(face,Vector3(0,.86,.19),Vector3(1.28,1.48,.05),r.surface(r.INK))
+	_slab(face,Vector3(0,1.71,0),Vector3(1.58,.12,.48),stone)
+	# Shallow, joined courses form the foot, stem, faceted bowl and lip.
+	_course(face,.22,.31,.39,.39,gold)
+	_course(face,.31,.44,.34,.09,gold)
+	_course(face,.44,.80,.08,.08,gold)
+	_course(face,.58,.68,.14,.14,stone)
+	_course(face,.80,.94,.12,.34,gold)
+	_course(face,.94,1.10,.34,.45,gold)
+	_course(face,1.10,1.36,.45,.51,gold)
+	_course(face,1.36,1.46,.56,.56,gold)
+	_slab(face,Vector3(0,1.15,.35),Vector3(.15,.15,.045),r.surface(Color("6be8ff"))).rotation.z = PI/4
+
+func _slab(parent: Node3D,pos: Vector3,size: Vector3,material: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = pos
+	part.material_override = material
+	parent.add_child(part)
+	return part
+
+func _course(face: Node3D,low: float,high: float,base: float,rim: float,material: Material) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.radial_segments = 12
+	mesh.bottom_radius = base
+	mesh.top_radius = rim
+	mesh.height = high-low
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.scale.z = .28
+	part.position = Vector3(0,(low+high)*.5,.215)
+	part.material_override = material
+	face.add_child(part)
 
 func handle(key: String) -> bool:
 	var id := current()
