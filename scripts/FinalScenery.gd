@@ -103,10 +103,60 @@ func obstacle(r: Variant,p: Vector3) -> void:
 				r.box(base+Vector3.UP*h,Vector3(1.45,0.22,1.45),r.BRASS)
 				r.box(base+Vector3(0,h*0.58,0.62),Vector3(0.22,h*0.57,0.1),r.accent)
 
+static func whiteout_site(r: Variant,key: String,p: Vector3) -> void:
+	const SLATE := Color("40546b")
+	const CUT := Color("7892a6")
+	const SNOW := Color("deedf6")
+	if key=="shelter":
+		# Broken courses frame the safe arrival from the collapsing vault.
+		for side: int in [-1,1]:
+			var foot := p+Vector3(side*2.25,0,-2.8)
+			var courses := 5 if side<0 else 3
+			for row: int in courses:
+				var bed := foot+Vector3(.13*side*(row%2),row*.61,0)
+				r.box(bed+Vector3.UP*.3,Vector3(2.1,.6,1.55),SLATE)
+				if row==courses-1:
+					r.oval(bed+Vector3.UP*.6,Vector3(2.36,.32,1.83),SNOW)
+			r.box(foot+Vector3(side*.58,.9,.8),Vector3(.56,1.8,.43),CUT)
+			r.oval(foot+Vector3(side*.65,.08,.9),Vector3(1.7,.75,1.1),SNOW)
+			r.block_prop(foot,Vector3(2.3,2,1.6))
+		return
+	if key not in ["pass","lintel"]:
+		return
+	# Keep the east-west trail clear in front of the human-height risers.
+	var gate := key=="lintel"
+	var count := 1 if gate else 4
+	for i: int in count:
+		var h := 1.55 if gate else (i+1)*1.06
+		var tread := p+Vector3(0,h,-2.05-i*1.18)
+		r.box(tread-Vector3.UP*h*.5,Vector3(7.6,h,1.2),SLATE)
+		r.box(tread,Vector3(7.8,.18,1.26),CUT)
+		for side: int in [-1,1]:
+			r.oval(tread+Vector3(side*2.84,.07,0),Vector3(2.1+.52*sin(i+side),.32,1.33),SNOW)
+			r.box(tread+Vector3(side*2.35,-.54,.61),Vector3(.39,.39,.06),CUT,PI/4)
+	r.block_prop(p+Vector3.FORWARD*2.8,Vector3(7.8,2,2.8))
+	if not gate:
+		return
+	var sill := p+Vector3(0,1.55,-3.3)
+	for side: int in [-1,1]:
+		r.box(sill+Vector3(side*1.27,2.65,0),Vector3(2.49,5.3,1.4),SLATE)
+		r.box(sill+Vector3(side*1.27,2.65,.72),Vector3(2.14,4.92,.08),CUT)
+		r.box(sill+Vector3(side*3.17,1.9,0),Vector3(1.26,7.0,1.75),SLATE)
+		r.box(sill+Vector3(side*3.17,2.7,.89),Vector3(.16,5,.06),r.accent)
+		for j: int in 6:
+			var ice := .6+.38*sin(j*2.4+side)+j*.16
+			r.box(sill+Vector3(side*(.2+j*.39),ice*.42,.88),Vector3(.38,ice,.32),Color("91cce5"),side*.23)
+		r.box(sill+Vector3(side*.56,2.1,.8),Vector3(.17,2.05,.06),Color("182535"),-.46)
+	r.box(sill+Vector3.UP*5.64,Vector3(8.25,.78,1.98),SLATE)
+	r.oval(sill+Vector3.UP*6,Vector3(8.5,.62,2.1),SNOW)
+
 static func site(r: Variant,key: String,p: Vector3) -> void:
 	if r.district==4 and key=="willow" and SaveManager.progress==118:
 		Cast.actor(r,"farron",p+Vector3.RIGHT,"finale14")
 	if r.district<43:
+		return
+	if r.district==43:
+		whiteout_site(r,key,p)
 		return
 	if key=="sovereign":
 		dreamscape(r)
@@ -200,7 +250,7 @@ static func site(r: Variant,key: String,p: Vector3) -> void:
 				flask.position = Vector3(0.36+i*0.36,0.2,0.04)
 				satchel.add_child(flask)
 			satchel.visible = GameState.flags.get("Druid_Supplies_Delivered",false)
-		"echo","nave","choir","lanterns","false_king","lintel","crystal":
+		"echo","nave","choir","lanterns","false_king","crystal":
 			for j: int in range(-6,7):
 				var height: float = 5.8-abs(j)*0.55
 				var post: Vector3 = a+Vector3(j*0.7,height/2,-1)
