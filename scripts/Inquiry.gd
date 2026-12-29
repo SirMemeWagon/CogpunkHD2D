@@ -152,11 +152,11 @@ func refresh() -> void:
 	r.add_child(prop)
 	prop.position = pos+Vector3.FORWARD*.56
 	label.tree_exiting.connect(prop.queue_free)
-	if id==120 and choice==1:
+	if id==120:
 		label.position = prop.position+Vector3.UP*2.35
-		r.markers[SOURCE].set_meta("chalice",true)
+		r.markers[SOURCE].set_meta("evidence_icon","giant" if choice==0 else "chalice")
 		r.Marker.refresh(r.markers[SOURCE],game.stage,SOURCE)
-		_chalice_relief(prop,r)
+		_whiteout_relief(prop,r,choice)
 		return
 	for i: int in 5:
 		var part := MeshInstance3D.new()
@@ -167,8 +167,8 @@ func refresh() -> void:
 		part.material_override = r.surface([r.BRASS,r.INK,r.BRASS,Color("fff4cb"),Color("ad3731")][i])
 		prop.add_child(part)
 
-func _chalice_relief(prop: Node3D,r: Variant) -> void:
-	prop.name = "ChaliceRelief"
+func _whiteout_relief(prop: Node3D,r: Variant,choice: int) -> void:
+	prop.name = "GiantCarving" if choice==0 else "ChaliceRelief"
 	var slate: Material = r.surface(Color("52647b"))
 	# Keep the silhouette readable across the pass's moving shadows.
 	var gold := r.surface(Color("e8b558")).duplicate() as StandardMaterial3D
@@ -185,6 +185,9 @@ func _chalice_relief(prop: Node3D,r: Variant) -> void:
 	_slab(face,Vector3(0,.84,0),Vector3(1.48,1.72,.38),slate)
 	_slab(face,Vector3(0,.86,.19),Vector3(1.28,1.48,.05),r.surface(r.INK))
 	_slab(face,Vector3(0,1.71,0),Vector3(1.58,.12,.48),stone)
+	if choice==0:
+		_giant_carving(face,stone,gold,slate)
+		return
 	# Shallow, joined courses form the foot, stem, faceted bowl and lip.
 	_course(face,.22,.31,.39,.39,gold)
 	_course(face,.31,.44,.34,.09,gold)
@@ -195,6 +198,27 @@ func _chalice_relief(prop: Node3D,r: Variant) -> void:
 	_course(face,1.10,1.36,.45,.51,gold)
 	_course(face,1.36,1.46,.56,.56,gold)
 	_slab(face,Vector3(0,1.15,.35),Vector3(.15,.15,.045),r.surface(Color("6be8ff"))).rotation.z = PI/4
+
+func _giant_carving(face: Node3D,stone: Material,gold: Material,slate: Material) -> void:
+	var ice := StandardMaterial3D.new()
+	ice.albedo_color = Color("6be8ff")
+	ice.emission_enabled = true
+	ice.emission = ice.albedo_color
+	ice.emission_energy_multiplier = 2.0
+	# Recess the eyes beneath the brow and taper the beard into a point.
+	_slab(face,Vector3(0,.91,.26),Vector3(.92,.62,.11),slate)
+	_course(face,.21,.60,.06,.43,stone)
+	_course(face,.60,.79,.43,.46,stone)
+	for side: int in [-1,1]:
+		_slab(face,Vector3(side*.24,.96,.32),Vector3(.21,.075,.04),ice)
+		_slab(face,Vector3(side*.23,1.08,.36),Vector3(.48,.13,.12),stone).rotation.z = side*.15
+		_slab(face,Vector3(side*.24,.73,.35),Vector3(.45,.14,.12),stone).rotation.z = -side*.32
+		_slab(face,Vector3(side*.40,1.32,.30),Vector3(.20,.30,.10),gold).rotation.z = -side*.34
+	_slab(face,Vector3(0,.90,.39),Vector3(.16,.32,.17),stone)
+	_slab(face,Vector3(0,.62,.34),Vector3(.24,.06,.04),slate)
+	_slab(face,Vector3(0,1.23,.34),Vector3(1.04,.14,.12),gold)
+	_slab(face,Vector3(0,1.33,.36),Vector3(.31,.31,.12),gold).rotation.z = PI/4
+	_slab(face,Vector3(0,1.33,.43),Vector3(.13,.13,.04),ice).rotation.z = PI/4
 
 func _slab(parent: Node3D,pos: Vector3,size: Vector3,material: Material) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
