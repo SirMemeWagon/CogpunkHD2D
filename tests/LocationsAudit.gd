@@ -51,6 +51,8 @@ func _ready() -> void:
 	g.interact()
 	await wait_nav()
 	check(g.stage == g.BANQUET, "Arena banquet lift opens Cloudwalk_BanquetHall")
+	check(g.waypoint() == "table", "Banquet waypoint at step 19 is table")
+	check(g.Journal.next_stop(g) == "Banquet table", "Banquet next_stop at step 19 is Banquet table")
 	check(g.district.points.has("lantern"), "Banquet hall has Aether-Lantern")
 	var bnav: RID = g.get_world_3d().navigation_map
 	for m: String in g.district.points:
@@ -67,6 +69,45 @@ func _ready() -> void:
 	while g.mode == "dialogue":
 		g.advance()
 	check(SaveManager.progress == 20 and g.stage == 3, "Banquet table completes step 19 -> Spirehaven")
+	# 2b. Verify post-step-19 revisit of Cloudwalk_BanquetHall from Grand Arena
+	g.enter(11, "banquet")
+	await wait_nav()
+	g.place(g.district.points.banquet)
+	g.update_target()
+	g.interact()
+	await wait_nav()
+	check(g.stage == g.BANQUET, "Arena banquet lift revisits Cloudwalk_BanquetHall after step 19")
+	check(g.waypoint() == "lift", "Banquet waypoint after step 19 is lift")
+	check(g.Journal.next_stop(g) == "Grand Arena Lift", "Banquet next_stop after step 19 is Grand Arena Lift")
+	g.place(g.district.points.table)
+	g.update_target()
+	g.interact()
+	var table_text := ""
+	for lbl: Node in g.modal.find_children("", "Label", true, false):
+		table_text += (lbl as Label).text + " "
+	check(g.mode == "dialogue" and table_text.find("cleared") >= 0, "Cleared banquet table shows post-event dialogue")
+	g.close()
+	g.place(g.district.points.alek)
+	g.update_target()
+	g.interact()
+	var alek_text := ""
+	for lbl: Node in g.modal.find_children("", "Label", true, false):
+		alek_text += (lbl as Label).text + " "
+	check(g.mode == "dialogue" and alek_text.find("Six helpings") >= 0, "Alek shows post-banquet dialogue")
+	g.close()
+	g.place(g.district.points.elincia)
+	g.update_target()
+	g.interact()
+	var elincia_text := ""
+	for lbl: Node in g.modal.find_children("", "Label", true, false):
+		elincia_text += (lbl as Label).text + " "
+	check(g.mode == "dialogue" and elincia_text.find("copied cage bill") >= 0, "Elincia shows post-banquet dialogue")
+	g.close()
+	g.place(g.district.points.lift)
+	g.update_target()
+	g.interact()
+	await wait_nav()
+	check(g.stage == 11 and SaveManager.progress == 20, "Banquet lift returns to Grand Arena after revisit")
 
 	# 3. Verify Aether-Lanterns & navmesh reachability on updated towns/courts
 	for pair: Array in [[66, "park_exit"], [25, "square"], [26, "street"], [55, "table"], [58, "stairs_out"], [59, "arrival"], [60, "altar"], [62, "crystal"]]:

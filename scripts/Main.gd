@@ -791,6 +791,8 @@ func waypoint() -> String:
 		return district.next_stop()
 	if stage==CAMP:
 		return "camp_exit"
+	if stage==BANQUET:
+		return "table" if SaveManager.progress==19 else "lift"
 	if SaveManager.progress>=Story.STEPS.size():
 		return ""
 	var step: Array = Story.STEPS[SaveManager.progress]
@@ -899,22 +901,22 @@ func interact() -> void:
 	if stage in [8,25,26,28,53,55,58,59,60,62,66,67,68] and target=="lantern":
 		camp.slots()
 		return
-	if stage==11 and target=="banquet" and SaveManager.progress==19 and not Garden.meeting_pending():
+	if stage==11 and target=="banquet" and SaveManager.progress>=19 and not Garden.meeting_pending():
 		enter(BANQUET,"lift")
 		return
 	if stage==BANQUET:
 		match target:
 			"lift":
-				enter(11 if SaveManager.progress==19 else 3,"banquet" if SaveManager.progress==19 else "edge")
+				enter(11,"banquet")
 			"table":
 				if SaveManager.progress==19:
 					begin_event()
 				else:
 					say(["The banquet table has been cleared. Airship lights still drift beyond the windows."],close)
 			"alek":
-				say(["Alek  /  First plum pudding of the night's mine, Max. Leave room for a toast at the table."],close,2)
+				say(["Alek  /  First plum pudding of the night's mine, Max. Leave room for a toast at the table." if SaveManager.progress==19 else "Alek  /  Six helpings of plum pudding. I'll never live that toast down, will I?"],close,2)
 			"elincia":
-				say(["Lady Elincia  /  I've brought the university's ledger weights. Join us at the center table when you're ready."],close)
+				say(["Lady Elincia  /  I've brought the university's ledger weights. Join us at the center table when you're ready." if SaveManager.progress==19 else "Lady Elincia  /  I'll keep the copied cage bill safe at the university. Mind the airship lane on your way down."],close)
 			"musicians":
 				say(["The string quartet plays a warm brass-and-fiddle reel over the quiet hum of the lift cables."],close)
 		return
