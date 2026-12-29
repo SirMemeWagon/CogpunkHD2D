@@ -100,8 +100,10 @@ func refresh() -> void:
 	if PLACES.has(id):
 		pos = PLACES[id][choice]
 	else:
-		# Search from the speaker along connected walkable ground, avoiding
-		# every existing marker and the party's interaction radius.
+		# Both markers and residents compete for the nearest interaction.
+		var occupied: Array = r.points.values()
+		for resident: Dictionary in r.locals.values():
+			occupied.append(resident.point)
 		var best := -INF
 		for j: int in 32:
 			var d := Vector3.RIGHT.rotated(Vector3.UP,(j+choice*16)*TAU/32.)
@@ -112,7 +114,7 @@ func refresh() -> void:
 				if distance<5:
 					continue
 				var score := distance-0.28*j
-				for other: Vector3 in r.points.values():
+				for other: Vector3 in occupied:
 					if p.distance_to(other)<3.6:
 						score -= 50
 				if score>best:

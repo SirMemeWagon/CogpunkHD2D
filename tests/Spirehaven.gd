@@ -40,8 +40,16 @@ func investigate(key: String) -> void:
 	var id: int = g.inquiry.current()
 	if id<0 or g.mode!="camp":
 		return
+	# Occupy the park grid slot that can steal the default approach.
+	if id==22:
+		g.district.locals["ParkProbe"] = {"point":Vector3(24.9,0,-2.35),"caption":"Citizen"}
 	g.inquiry.accept(id,0)
 	approach("field_evidence")
+	if id==22:
+		var evidence: Vector3 = g.district.points.field_evidence
+		for resident: Dictionary in g.district.locals.values():
+			check(evidence.distance_to(resident.point)>=3.6,"park evidence clears resident")
+		g.district.locals.erase("ParkProbe")
 	g.interact()
 	finish()
 	g.inquiry.infer(id,0)
